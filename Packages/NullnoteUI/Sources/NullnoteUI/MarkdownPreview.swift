@@ -32,6 +32,10 @@ public struct MarkdownPreview: View {
     /// 同期が走る時点では図がまだ描かれておらず、送り先が頭打ちになるため
     /// （`DiagramRendered.swift` に実測と理由を書いてある）。
     @State private var diagramRenderCount = 0
+    #if canImport(AppKit)
+    /// 段落をまたぐ選択をまとめるもの（#020）。ブロックのテキストビューが加わる。
+    @State private var selectionGroup = PreviewSelectionGroup()
+    #endif
 
     public init(
         source: String,
@@ -97,6 +101,9 @@ public struct MarkdownPreview: View {
                 .environment(\.previewSelectionMarks, selectionMarks)
                 .environment(\.previewSelectionHandler, onSelectionChange)
                 .environment(\.previewLinkAction, linkAction)
+                #if canImport(AppKit)
+                .environment(\.previewSelectionGroup, selectionGroup)
+                #endif
             }
             .onChange(of: anchorLine) { _, line in
                 scroll(to: line, using: proxy)
@@ -222,7 +229,11 @@ public struct MarkdownPreview: View {
             guard !Task.isCancelled else { return }
         }
         blocks = PreviewBuilder.build(source, theme: theme, newlineStyle: newlineStyle)
+        #if canImport(AppKit)
+        selectionGroup.setDocument(blocks: blocks, source: source)
+        #endif
     }
+
 }
 
 // MARK: - ブロックの間隔
@@ -315,8 +326,8 @@ private struct PreviewBlockView: View {
         case .list(let list):
             PreviewListView(list: list, theme: theme, documentURL: documentURL, textColor: textColor)
 
-        case .codeBlock(let code, let language):
-            PreviewCodeBlockView(code: code, language: language, theme: theme)
+        case .codeBlock(let code, let language, let located):
+            PreviewCodeBlockView(code: code, language: language, located: located, theme: theme)
 
         case .mermaid(let code):
             MermaidBlockView(code: code, theme: theme)
@@ -467,10 +478,16 @@ private struct PreviewListView: View {
 
 // MARK: - コードブロック
 
+/// コードブロック。**macOS では段落と同じテキストビューで描く。**
+///
+/// 以前は SwiftUI の `Text` で描いていて、選んだ範囲を取り出せず、編集画面との色の行き来も
+/// 段落をまたぐ選択も効かなかった（#020）。色分けは属性で渡し、テキストビューに落とすときに色にする。
 private struct PreviewCodeBlockView: View {
 
     let code: String
     let language: String?
+    /// `code` に本文の位置を載せたもの。
+    let located: AttributedString
     let theme: MarkdownTheme
 
     var body: some View {
@@ -480,9 +497,16 @@ private struct PreviewCodeBlockView: View {
                     .font(.system(size: theme.fontSize * 0.8, design: .monospaced))
                     .foregroundStyle(Color(platform: theme.marker))
             }
+            #if canImport(AppKit)
+            PreviewText(
+                highlighted, theme: theme,
+                font: .editorMonospaced(size: theme.fontSize), color: theme.text
+            )
+            #else
             Text(highlighted)
                 .font(.system(size: theme.fontSize, design: .monospaced))
                 .foregroundStyle(Color(platform: theme.text))
+            #endif
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -494,7 +518,7 @@ private struct PreviewCodeBlockView: View {
 
     /// エディタ側と同じ規則で、キーワード・文字列・コメント・数値だけ色を付ける。
     private var highlighted: AttributedString {
-        var result = AttributedString(code)
+        var result = String(located.characters) == code ? located : AttributedString(code)
         guard let language = CodeSyntax.language(named: language) else { return result }
 
         var state = CodeSyntax.State()
@@ -514,22 +538,15 @@ private struct PreviewCodeBlockView: View {
                 let upper = code.distance(from: code.startIndex, to: token.range.upperBound)
                 let from = characters.index(characters.startIndex, offsetBy: lower)
                 let to = characters.index(characters.startIndex, offsetBy: upper)
-                result[from..<to].foregroundColor = Color(platform: color(for: token.kind))
+                // iOS の `Text` は色を、macOS のテキストビューは種類を見る。
+                result[from..<to].foregroundColor = Color(platform: theme.codeSyntaxColor(token.kind))
+                result[from..<to][PreviewCodeSyntaxAttribute.self] = token.kind
             }
 
             guard lineEnd < code.endIndex else { break }
             lineStart = code.index(after: lineEnd)
         }
         return result
-    }
-
-    private func color(for kind: CodeSyntax.Kind) -> PlatformColor {
-        switch kind {
-        case .keyword: theme.codeKeyword
-        case .string: theme.codeString
-        case .comment: theme.codeComment
-        case .number: theme.codeNumber
-        }
     }
 }
 

@@ -184,5 +184,21 @@ struct SourceMapTests {
         #expect(converter.offset(line: 1, column: 1) == 0)
         #expect(converter.offset(line: 3, column: 1) == nil)
     }
+
+    @Test("文字のあいだの位置を本文の位置に直す。インラインコードの頭の幅ゼロの文字は本文の始まりに寄せる（#020）")
+    func previewLocationToSource() {
+        let source = "前の **太字** と `code` まで"
+        let shown = preview(source)
+        let index = PreviewSourceIndex(shown)
+        let ns = source as NSString
+        let text = shown.string as NSString
+        // 太字の「字」の前。
+        #expect(index.sourceOffset(forPreviewLocation: text.range(of: "字").location) == ns.range(of: "字").location)
+        // 札の頭（幅ゼロの文字の前）は、本文の `code` の始まり。
+        let badge = text.range(of: "code").location - 1
+        #expect(index.sourceOffset(forPreviewLocation: badge) == ns.range(of: "code").location)
+        // 文字の終わり。
+        #expect(index.sourceOffset(forPreviewLocation: text.length) == ns.length)
+    }
 }
 #endif

@@ -248,6 +248,22 @@ struct PreviewSourceIndex: Equatable {
         return NSRange(location: start, length: end - start)
     }
 
+    /// テキストビューの中の位置（文字と文字のあいだ）を、本文の位置に直す。
+    ///
+    /// 段落をまたいで選ぶとき、ドラッグの始まりと今の位置を本文の位置で持つために使う。
+    /// 位置を持たない文字の上や並びの終わりでは、手前の並びの終わりに寄せる。
+    func sourceOffset(forPreviewLocation location: Int) -> Int? {
+        guard let first = runs.first, let last = runs.last else { return nil }
+        if location <= first.range.location {
+            return first.sourceOffset(at: first.range.location, edge: .start)
+        }
+        if let run = runs.first(where: { $0.range.location <= location && location < NSMaxRange($0.range) }) {
+            return run.sourceOffset(at: location, edge: .start)
+        }
+        let before = runs.last { NSMaxRange($0.range) <= location } ?? last
+        return before.sourceOffset(at: NSMaxRange(before.range), edge: .end)
+    }
+
     /// 本文の範囲を、このテキストビューの中の範囲に直す。重ならなければ空。
     func previewRanges(forSource sources: [NSRange]) -> [NSRange] {
         var result: [NSRange] = []

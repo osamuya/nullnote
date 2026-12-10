@@ -25,7 +25,9 @@ struct PreviewBlock: Identifiable {
         case paragraph(AttributedString)
         case quote([PreviewBlock])
         case list(PreviewList)
-        case codeBlock(code: String, language: String?)
+        /// `located` は `code` と同じ文字に、本文の位置（`PreviewSourceAttribute`）を載せたもの。
+        /// 編集画面との選択の行き来と、段落をまたぐ選択に使う（#020）。
+        case codeBlock(code: String, language: String?, located: AttributedString)
         /// ```` ```mermaid ```` で囲まれた図。**中身は解釈しない。**
         ///
         /// 記述の解釈と作図は mermaid.js に任せ、ここでは素通しする。
@@ -470,7 +472,7 @@ struct PreviewBuilder {
                 let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !trimmed.isEmpty { return .mermaid(code: body) }
             }
-            return .codeBlock(code: body, language: code.language)
+            return .codeBlock(code: body, language: code.language, located: located(body, in: code))
 
         case let table as Markdown.Table:
             return .table(previewTable(table))
@@ -483,7 +485,8 @@ struct PreviewBuilder {
             // 文書に残しておくための書き方なので、見えては意味が無い。
             if isHTMLComment(html.rawHTML) { return nil }
             // それ以外の HTML は解釈せず、そのまま見せる。
-            return .codeBlock(code: html.rawHTML.trimmingCharacters(in: .newlines), language: "html")
+            let raw = html.rawHTML.trimmingCharacters(in: .newlines)
+            return .codeBlock(code: raw, language: "html", located: located(raw, in: html))
 
         default:
             // 未知のブロックは中身だけ拾う。取りこぼすより落とさない方を選ぶ。
@@ -682,6 +685,33 @@ struct PreviewBuilder {
             source.substring(with: NSRange(location: start, length: end - start)) == $0
         } ?? false
         return SourceSpan(start: start, end: end, isExact: exact)
+    }
+
+    /// コードブロックの中身に、本文の位置を載せる（#020）。
+    ///
+    /// 範囲は囲み（```` ``` ````）の行を含むので、囲みなら次の行から突き合わせる。
+    /// リストの中のコードは行頭の字下げが本文にだけあるが、突き合わせ（`SourceAlignment`）が飛ばす。
+    /// 閉じの囲みは、プレビューの文字が先に尽きるので数えない。
+    private func located(_ body: String, in markup: Markup) -> AttributedString {
+        guard let whole = span(of: markup, rendered: nil), !body.isEmpty else { return AttributedString(body) }
+        var start = whole.start
+        let head = source.substring(with: NSRange(location: start, length: whole.end - start))
+            .drop { $0 == " " }
+        if head.hasPrefix("```") || head.hasPrefix("~~~") {
+            let lineEnd = source.range(
+                of: "\n", range: NSRange(location: start, length: whole.end - start)
+            )
+            guard lineEnd.location != NSNotFound else { return AttributedString(body) }
+            start = NSMaxRange(lineEnd)
+        }
+        let original = source.substring(with: NSRange(location: start, length: whole.end - start))
+        var result = AttributedString()
+        for piece in SourceAlignment.pieces(source: original, start: start, rendered: body) {
+            var fragment = AttributedString(piece.rendered)
+            fragment[PreviewSourceAttribute.self] = piece.span
+            result.append(fragment)
+        }
+        return result
     }
 
     /// インラインコードの中身が本文のどこにあるか。範囲は前後のバッククォートを含むので、

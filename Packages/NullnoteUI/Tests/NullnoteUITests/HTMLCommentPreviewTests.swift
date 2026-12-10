@@ -19,7 +19,7 @@ struct HTMLCommentPreviewTests {
             switch block.content {
             case .paragraph(let text): String(text.characters)
             case .heading(_, let text): String(text.characters)
-            case .codeBlock(let code, _): code
+            case .codeBlock(let code, _, _): code
             default: ""
             }
         }.joined(separator: "\n")

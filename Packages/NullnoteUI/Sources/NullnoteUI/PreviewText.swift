@@ -27,6 +27,8 @@ struct PreviewText: View {
     @Environment(\.previewSelectionHandler) private var selectionHandler
     /// リンクがクリックされたとき。手元のファイルを開く（#013）。
     @Environment(\.previewLinkAction) private var linkAction
+    /// 段落をまたぐ選択をまとめるもの（#020）。
+    @Environment(\.previewSelectionGroup) private var selectionGroup
     #endif
 
     init(
@@ -52,7 +54,7 @@ struct PreviewText: View {
             text: text, theme: theme, baseFont: font, baseColor: color,
             alignment: alignment.textAlignment,
             selectionMarks: selectionMarks, selectionHandler: selectionHandler,
-            linkAction: linkAction
+            linkAction: linkAction, selectionGroup: selectionGroup
         )
         // AppKit のビューはベースラインを持たない。教えないと
         // `HStack(alignment: .firstTextBaseline)` で並べたときにずれる。
@@ -101,6 +103,24 @@ extension EnvironmentValues {
 
 // MARK: - 属性の変換
 
+/// コードブロックの文字の色分け（キーワード・文字列など）。テキストビューに落とすときに色にする（#020）。
+enum PreviewCodeSyntaxAttribute: AttributedStringKey {
+    typealias Value = CodeSyntax.Kind
+    static let name = "NullnoteCodeSyntax"
+}
+
+extension MarkdownTheme {
+    /// コードの色分けの色。編集画面と同じ規則。
+    func codeSyntaxColor(_ kind: CodeSyntax.Kind) -> PlatformColor {
+        switch kind {
+        case .keyword: codeKeyword
+        case .string: codeString
+        case .comment: codeComment
+        case .number: codeNumber
+        }
+    }
+}
+
 /// `AttributedString`（意味づけ）を AppKit の属性へ落とす。
 ///
 /// `PreviewModel` は装飾を `inlinePresentationIntent` に載せている。
@@ -147,6 +167,9 @@ enum PreviewAttributes {
                 piece = Self.leadingSpacer + piece
                 extra = (Self.leadingSpacer as NSString).length
                 codeRanges.append(NSRange(location: result.length, length: (piece as NSString).length))
+            }
+            if let kind = run[PreviewCodeSyntaxAttribute.self] {
+                color = theme.codeSyntaxColor(kind)
             }
             // 本文のどこから来たか。選択を編集画面と行き来させるのに使う（#M0045）。
             if let span = run[PreviewSourceAttribute.self] {
@@ -247,12 +270,31 @@ final class InlineCodeLayoutManager: NSLayoutManager {
         super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
     }
 
+    /// 段落をまたいで選んでいる最中（#020）。
+    ///
+    /// 焦点を持たないビューの選択は、macOS が灰色で描く。またいで選ぶと、焦点のある段落だけ青く
+    /// ほかが灰色になり、一続きに見えない。窓が前面にあるあいだは、選択の色で塗る。
+    var drawsSelectionAsActive = false {
+        didSet {
+            if drawsSelectionAsActive != oldValue { firstTextView?.needsDisplay = true }
+        }
+    }
+
     override func fillBackgroundRectArray(
         _ rectArray: UnsafePointer<NSRect>,
         count: Int,
         forCharacterRange charRange: NSRange,
         color: NSColor
     ) {
+        if drawsSelectionAsActive, isSelection(charRange, color: color) {
+            // **引数の色では塗られない。** AppKit は呼ぶ前に塗りの色を設定済みで、
+            // `color` は知らせでしかない。塗りの色そのものを替える（実測で灰色のままだった）。
+            let selection = NSColor.selectedTextBackgroundColor
+            selection.setFill()
+            return super.fillBackgroundRectArray(
+                rectArray, count: count, forCharacterRange: charRange, color: selection
+            )
+        }
         guard let theme, isInlineCode(charRange, color: color) else {
             return super.fillBackgroundRectArray(rectArray, count: count, forCharacterRange: charRange, color: color)
         }
@@ -316,6 +358,14 @@ final class InlineCodeLayoutManager: NSLayoutManager {
         return own == color
     }
 
+    /// 塗ろうとしているのが、選択か。インラインコードの背景は除く。
+    private func isSelection(_ charRange: NSRange, color: NSColor) -> Bool {
+        guard let textView = firstTextView, textView.window?.isKeyWindow == true,
+              NSIntersectionRange(textView.selectedRange(), charRange).length > 0
+        else { return false }
+        return !isInlineCode(charRange, color: color)
+    }
+
     /// 札がまたぐ行それぞれの、**文字が実際に使っている範囲**。
     ///
     /// 札が次の行へ続く行では、渡される背景の矩形が行の端まで伸びる。
@@ -352,6 +402,7 @@ private struct PreviewTextRepresentable: NSViewRepresentable {
     let selectionMarks: [NSRange]
     let selectionHandler: PreviewSelectionHandler?
     let linkAction: PreviewLinkAction?
+    let selectionGroup: PreviewSelectionGroup?
 
     /// 変換結果と、大きさを測るための道具を持つ。
     ///
@@ -360,7 +411,7 @@ private struct PreviewTextRepresentable: NSViewRepresentable {
     /// 表示側の折り返し幅が測定時の値に引きずられる。
     /// 表示側は `widthTracksTextView` に任せ、AppKit が自分で幅を追従させる。
     @MainActor
-    final class Coordinator: NSObject, NSTextViewDelegate {
+    final class Coordinator: NSObject, NSTextViewDelegate, PreviewSelectionMember {
         var appliedText: AttributedString?
         var appliedFontSize: CGFloat = 0
         /// 解決したあとの外観で比べる。`.system` のままでも OS 側が変われば貼り直す。
@@ -384,6 +435,10 @@ private struct PreviewTextRepresentable: NSViewRepresentable {
         var isApplyingText = false
         private let selectionReporter = Coalescer(delay: 0.05)
         var linkAction: PreviewLinkAction?
+        /// 段落をまたぐ選択をまとめるもの（#020）。
+        weak var selectionGroup: PreviewSelectionGroup?
+
+        var selectableView: LinkHoverTextView? { textView }
 
         /// リンクのクリック。`false` を返すと `NSTextView` が OS に渡す。
         ///
@@ -421,7 +476,10 @@ private struct PreviewTextRepresentable: NSViewRepresentable {
 
         /// 選択が変わったら、少し間引いてから本文の位置に直して知らせる。
         func textViewDidChangeSelection(_ notification: Notification) {
-            guard !isApplyingText, selectionHandler != nil else { return }
+            guard !isApplyingText, selectionGroup?.isApplying != true else { return }
+            // ダブルクリックなどで `NSTextView` 自身が選んだ。またいだ選択は外す。
+            selectionGroup?.nativeSelectionChanged(in: self)
+            guard selectionHandler != nil else { return }
             selectionReporter.schedule { [weak self] in self?.reportSelection() }
         }
 
@@ -564,11 +622,13 @@ private struct PreviewTextRepresentable: NSViewRepresentable {
         }
         coordinator.selectionHandler = selectionHandler
         coordinator.linkAction = linkAction
+        connect(selectionGroup, textView: textView, coordinator: coordinator)
         setText(on: textView, coordinator: coordinator)
         coordinator.measuringStorage.setAttributedString(measuring)
         coordinator.invalidateMeasurements()
         remember(in: coordinator)
         coordinator.paint(selectionMarks)
+        selectionGroup?.register(coordinator)
         return textView
     }
 
@@ -576,6 +636,10 @@ private struct PreviewTextRepresentable: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.selectionHandler = selectionHandler
         coordinator.linkAction = linkAction
+        if coordinator.selectionGroup !== selectionGroup {
+            connect(selectionGroup, textView: textView, coordinator: coordinator)
+            selectionGroup?.register(coordinator)
+        }
         guard needsRebuild(coordinator) else {
             coordinator.paint(selectionMarks)
             return
@@ -584,6 +648,7 @@ private struct PreviewTextRepresentable: NSViewRepresentable {
             coordinator.appliedText = text
             coordinator.sourceIndex = PreviewSourceIndex(attributed)
             coordinator.paint(selectionMarks)
+            selectionGroup?.refresh(coordinator)
             return
         }
         // 文字サイズが変わると角丸と余白の寸法も変わる。渡し直す。
@@ -594,6 +659,14 @@ private struct PreviewTextRepresentable: NSViewRepresentable {
         coordinator.invalidateMeasurements()
         remember(in: coordinator)
         coordinator.paint(selectionMarks)
+        selectionGroup?.refresh(coordinator)
+    }
+
+    /// 段落をまたぐ選択に加える（#020）。
+    private func connect(_ group: PreviewSelectionGroup?, textView: LinkHoverTextView, coordinator: Coordinator) {
+        coordinator.selectionGroup = group
+        textView.selectionGroup = group
+        textView.selectionMember = coordinator
     }
 
     /// 文字を貼る。本文との対応表も作り直す。
@@ -656,6 +729,96 @@ final class LinkHoverTextView: NSTextView {
     var onSelectionDismissed: (() -> Void)?
     private var outsideClickMonitor: Any?
 
+    // MARK: 段落をまたいで選ぶ（#020）
+
+    weak var selectionGroup: PreviewSelectionGroup?
+    weak var selectionMember: (any PreviewSelectionMember)?
+
+    /// ふつうのクリックとドラッグは、段落をまたげるようにこちらで追う。
+    ///
+    /// `NSTextView` に任せると、ドラッグはそのビューの中で止まる。
+    /// リンクの上、ダブルクリック、修飾キーを押したクリックは今までどおり任せる。
+    override func mouseDown(with event: NSEvent) {
+        guard let window, let group = selectionGroup, let member = selectionMember,
+              event.clickCount == 1,
+              event.modifierFlags.intersection([.shift, .command, .option, .control]).isEmpty,
+              !isOnLink(convert(event.locationInWindow, from: nil))
+        else { return super.mouseDown(with: event) }
+
+        window.makeFirstResponder(self)
+        guard group.beginTracking(in: member, at: event.locationInWindow) else {
+            return super.mouseDown(with: event)
+        }
+        trackSelection(from: event, in: window, group: group)
+    }
+
+    /// マウスを離すまで追う。プレビューの外へ出たら送る。
+    ///
+    /// マウスを止めていても送り続けるよう、一定の間隔の合図も受ける。
+    private func trackSelection(from event: NSEvent, in window: NSWindow, group: PreviewSelectionGroup) {
+        var lastDrag: NSEvent?
+        NSEvent.startPeriodicEvents(afterDelay: 0.1, withPeriod: 0.05)
+        defer { NSEvent.stopPeriodicEvents() }
+        while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp, .periodic]) {
+            switch next.type {
+            case .leftMouseDragged:
+                lastDrag = next
+                autoscrollPreview(with: next)
+                group.extendTracking(to: next.locationInWindow, in: window)
+            case .periodic:
+                guard let lastDrag else { continue }
+                autoscrollPreview(with: lastDrag)
+                group.extendTracking(to: window.mouseLocationOutsideOfEventStream, in: window)
+            default:
+                group.endTracking()
+                return
+            }
+        }
+    }
+
+    /// プレビュー全体を送る。**いちばん外側のスクロールで送る。**
+    /// 表は横に送るスクロールの中にあり、近いほうで送ると表が横に動くだけになる。
+    private func autoscrollPreview(with event: NSEvent) {
+        var outer = enclosingScrollView
+        while let next = outer?.superview?.enclosingScrollView { outer = next }
+        outer?.contentView.autoscroll(with: event)
+    }
+
+    /// その点がリンクの文字の上か。
+    private func isOnLink(_ point: NSPoint) -> Bool {
+        guard let storage = textStorage, storage.length > 0, let layoutManager, let container = textContainer
+        else { return false }
+        let index = characterIndexForInsertion(at: point)
+        guard index < storage.length else { return false }
+        let glyphRange = layoutManager.glyphRange(
+            forCharacterRange: NSRange(location: index, length: 1), actualCharacterRange: nil
+        )
+        guard layoutManager.boundingRect(forGlyphRange: glyphRange, in: container).contains(point) else {
+            return false
+        }
+        return storage.attribute(.link, at: index, effectiveRange: nil) != nil
+    }
+
+    /// 段落をまたいで選んでいれば、選んだところをまとめて写す。
+    override func copy(_ sender: Any?) {
+        guard let text = selectionGroup?.copyText() else { return super.copy(sender) }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+    }
+
+    /// ⌘A はプレビュー全体を選ぶ。
+    override func selectAll(_ sender: Any?) {
+        guard let group = selectionGroup, let member = selectionMember else { return super.selectAll(sender) }
+        group.selectAll(from: member)
+    }
+
+    /// 自分の分が空でも、ほかの段落を選んでいればコピーできる。
+    override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+        if item.action == #selector(copy(_:)), selectionGroup?.hasSelection == true { return true }
+        return super.validateUserInterfaceItem(item)
+    }
+
     /// **プレビューは段落ごとに別のテキストビュー。** 余白やほかの段落をクリックしても、
     /// 選んだ段落のビューには何も届かず、選択が灰色で残り続けた。
     /// 焦点を持っているあいだだけ、窓に届くクリックを見張る。
@@ -705,6 +868,11 @@ final class LinkHoverTextView: NSTextView {
 
     /// 選択を外し、外したことを知らせる。選んでいなければ何もしない。
     private func dismissSelection() {
+        // 段落をまたいで選んでいれば、まとめて外す。知らせもそちらが出す。
+        if let selectionGroup, selectionGroup.isActive {
+            selectionGroup.clear()
+            return
+        }
         let selected = selectedRange()
         guard selected.length > 0 else { return }
         setSelectedRange(NSRange(location: selected.location, length: 0))

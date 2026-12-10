@@ -38,7 +38,7 @@ struct PreviewModelTests {
 
     @Test("コードブロックは言語つきで取り出される")
     func codeBlock() {
-        guard case .codeBlock(let code, let language) = blocks("```swift\nlet x = 1\n```").first?.content else {
+        guard case .codeBlock(let code, let language, _) = blocks("```swift\nlet x = 1\n```").first?.content else {
             Issue.record("コードブロックが取れていない")
             return
         }

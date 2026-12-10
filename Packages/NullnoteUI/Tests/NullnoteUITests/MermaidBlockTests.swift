@@ -51,7 +51,7 @@ struct MermaidBlockTests {
         #expect(firstMermaid("```mermaid\n```") == nil)
         #expect(firstMermaid("```mermaid\n\n  \n```") == nil)
 
-        guard case .codeBlock(_, let language)? = blocks("```mermaid\n```").first?.content else {
+        guard case .codeBlock(_, let language, _)? = blocks("```mermaid\n```").first?.content else {
             Issue.record("コードブロックとして残っていない")
             return
         }
