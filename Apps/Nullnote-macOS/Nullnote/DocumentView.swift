@@ -188,6 +188,14 @@ struct DocumentView: View {
                 guard let fileURL else { return }
                 Self.putOnPasteboard(FilePathText.name(fileURL))
             },
+            exportHTML: { [source = document.text, fileURL, newlineStyle, mermaidThemes] in
+                Task {
+                    await HTMLExportAction.run(
+                        source: source, fileURL: fileURL,
+                        newlineStyle: newlineStyle, mermaidThemes: mermaidThemes
+                    )
+                }
+            },
             hasFile: fileURL != nil
         ))
         .focusedSceneValue(\.selectionCommands, SelectionCommands(
@@ -664,6 +672,8 @@ struct FileCommands {
     let copyFolderPath: () -> Void
     /// ファイル名だけを貼り板に載せる。
     let copyFileName: () -> Void
+    /// 1つの HTML ファイルに書き出す（#027）。未保存の文書でも書き出せる。
+    let exportHTML: () -> Void
     /// 新規書類など、まだファイルが無ければ `false`。
     let hasFile: Bool
 }

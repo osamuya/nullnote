@@ -93,6 +93,98 @@
         }
       }
     },
+    "HTML を書き出しました（一部はそのまま）" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML exportiert, aber einige Elemente wurden nicht eingebettet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML exported, but some items weren’t embedded"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML exporté, mais certains éléments n’ont pas été intégrés"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML を書き出しました（一部はそのまま）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML을 내보냈지만 일부 항목은 포함하지 못했습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导出 HTML，但部分内容未能嵌入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已輸出 HTML，但部分內容未能嵌入"
+          }
+        }
+      }
+    },
+    "HTML…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML…"
+          }
+        }
+      }
+    },
     "Markdown は行末に半角スペース2つを置いたときだけ改行し、そのままの改行は前の行につなげます。「改行で段落を分ける」は、改行1つで段落を終える書き方（日本語の文章など）に合わせたものです。どれを選んでも本文は書き換えません。" : {
       "localizations" : {
         "de" : {
@@ -1522,6 +1614,106 @@
         }
       }
     },
+    "図 %lld 個を絵にできませんでした。HTML には mermaid のコードのまま入っています。" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Diagramm konnte nicht gezeichnet werden. Es steht als Mermaid-Code im HTML."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Diagramme konnten nicht gezeichnet werden. Sie stehen als Mermaid-Code im HTML."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagram couldn’t be drawn. It’s included in the HTML as Mermaid code."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagrams couldn’t be drawn. They’re included in the HTML as Mermaid code."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagramme n’a pas pu être dessiné. Il figure dans le HTML sous forme de code Mermaid."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagrammes n’ont pas pu être dessinés. Ils figurent dans le HTML sous forme de code Mermaid."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "図 %lld 個を絵にできませんでした。HTML には mermaid のコードのまま入っています。"
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "다이어그램 %lld개를 그리지 못했습니다. HTML에는 Mermaid 코드 그대로 들어 있습니다."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 个图表未能绘制。HTML 中保留为 Mermaid 代码。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 個圖表未能繪製。HTML 中保留為 Mermaid 程式碼。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "図（mermaid）" : {
       "comment" : "設定画面。mermaid の図の配色を選ぶ欄の見出し",
       "localizations" : {
@@ -2075,6 +2267,52 @@
         }
       }
     },
+    "書き出す" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き出す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내보내기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸出"
+          }
+        }
+      }
+    },
     "検索" : {
       "localizations" : {
         "de" : {
@@ -2255,6 +2493,106 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尋找下一個"
+          }
+        }
+      }
+    },
+    "画像 %lld 個を埋め込めませんでした。HTML では、書いてあった場所を指したままです。" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bild konnte nicht eingebettet werden. Das HTML verweist weiterhin auf den angegebenen Ort."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bilder konnten nicht eingebettet werden. Das HTML verweist weiterhin auf die angegebenen Orte."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld image couldn’t be embedded. The HTML still points to where it was written."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld images couldn’t be embedded. The HTML still points to where they were written."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld image n’a pas pu être intégrée. Le HTML pointe toujours vers l’emplacement indiqué."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld images n’ont pas pu être intégrées. Le HTML pointe toujours vers les emplacements indiqués."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像 %lld 個を埋め込めませんでした。HTML では、書いてあった場所を指したままです。"
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "이미지 %lld개를 포함하지 못했습니다. HTML에서는 원래 적힌 위치를 그대로 가리킵니다."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 张图像未能嵌入。HTML 中仍指向原来写的位置。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 張影像未能嵌入。HTML 中仍指向原本寫的位置。"
+                }
+              }
+            }
           }
         }
       }

@@ -82,6 +82,8 @@ struct NullnoteApp: App {
             // ファイルメニューの終わりに置く。「Finder で表示」は macOS の定型句。
             CommandGroup(after: .saveItem) {
                 Divider()
+                ExportMenu()
+                Divider()
                 RevealInFinderButton()
                 CopyPathButtons()
             }
@@ -175,6 +177,19 @@ private struct FindButtons: View {
 ///
 /// タイトルの右クリック（プロキシアイコン）でも同じことができるが、
 /// **知らないと気づけない**ので、メニューにも出す。
+/// ファイル ▸ 書き出す（#027）。#028 の PDF もここに足す。
+private struct ExportMenu: View {
+
+    @FocusedValue(\.fileCommands) private var commands
+
+    var body: some View {
+        Menu("書き出す") {
+            Button("HTML…") { commands?.exportHTML() }
+        }
+        .disabled(commands == nil)
+    }
+}
+
 private struct RevealInFinderButton: View {
 
     @FocusedValue(\.fileCommands) private var commands
