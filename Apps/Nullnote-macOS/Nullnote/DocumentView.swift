@@ -540,8 +540,14 @@ struct DocumentView: View {
                     onSelectionChange: PreviewSelectionHandler { range in
                         selectionLink.previewSelectionChanged(range)
                     },
-                    onOpenLink: PreviewLinkOpener { url in
-                        LocalLinkOpener.open(url)
+                    onOpenLink: PreviewLinkOpener(
+                        open: { url in LocalLinkOpener.open(url) },
+                        // 目次で見出しを押したときと同じ送り方（#027）。
+                        jump: { line in scrollRequest = EditorScrollRequest(line: line) }
+                    ),
+                    // プレビューを動かしたら編集画面も付いて来る。光らせない。
+                    onScroll: PreviewScrollFollower { line in
+                        scrollRequest = EditorScrollRequest(line: line, flashes: false)
                     }
                 )
                 .mermaidThemes(mermaidThemes)

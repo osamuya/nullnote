@@ -8,6 +8,7 @@ import SwiftUI
 ///
 /// `anchorLine` を渡すと、その行を含むブロックが画面の上端に来るよう追従する。
 /// エディタ側の `MarkdownEditorView(topVisibleLine:)` と組にして使う。
+/// `onScroll` を渡すと逆向きにも付いて来させる（プレビューを動かすと編集画面が動く）。
 public struct MarkdownPreview: View {
 
     private let source: String
@@ -26,6 +27,8 @@ public struct MarkdownPreview: View {
     private let onSelectionChange: PreviewSelectionHandler?
     /// 手元のファイルへのリンクを開く手立て（#013）。無ければリンクは OS に任せる。
     private let onOpenLink: PreviewLinkOpener?
+    /// プレビューがスクロールされたとき、編集画面を付いて来させる先。
+    private let onScroll: PreviewScrollFollower?
 
     @State private var blocks: [PreviewBlock] = []
     /// 図が高さを決めた回数。**変わるたびにスクロール同期を送り直す。**
@@ -36,6 +39,10 @@ public struct MarkdownPreview: View {
     /// 段落をまたぐ選択をまとめるもの（#020）。ブロックのテキストビューが加わる。
     @State private var selectionGroup = PreviewSelectionGroup()
     #endif
+    /// 見出しへのリンクが押された（#027）。ここで受けてプレビューを送る。
+    @State private var headingJump: HeadingJump?
+    /// 編集画面とプレビューのどちらが先導しているか。取り合いを防ぐ。
+    @State private var scrollFollow = PreviewScrollFollow()
 
     public init(
         source: String,
@@ -46,7 +53,8 @@ public struct MarkdownPreview: View {
         selectionMarks: [NSRange] = [],
         selectionReveal: SelectionLink.PreviewReveal? = nil,
         onSelectionChange: PreviewSelectionHandler? = nil,
-        onOpenLink: PreviewLinkOpener? = nil
+        onOpenLink: PreviewLinkOpener? = nil,
+        onScroll: PreviewScrollFollower? = nil
     ) {
         self.source = source
         self.theme = theme
@@ -57,20 +65,32 @@ public struct MarkdownPreview: View {
         self.selectionReveal = selectionReveal
         self.onSelectionChange = onSelectionChange
         self.onOpenLink = onOpenLink
+        self.onScroll = onScroll
     }
 
     /// リンクのクリックを、文書の場所を基準に振り分ける。
     private var linkAction: PreviewLinkAction? {
         guard let onOpenLink else { return nil }
-        return PreviewLinkAction { [documentURL] url in
+        let headingJump = $headingJump
+        return PreviewLinkAction { [documentURL, source] url in
             switch PreviewLinkResolver.resolve(url, relativeTo: documentURL) {
             case .external?:
                 return false
             case let .local(file)?:
                 onOpenLink.open(file)
                 return true
+            case let .heading(name)?:
+                // **プレビューが先に見出しまで動き、編集画面が付いて来る**（#027）。
+                // 送るのはスクロールの手立てを持つ body の側（`jumpToHeading`）。
+                if let line = HeadingAnchor.line(for: name, in: source) {
+                    Trace.log("プレビュー: 見出し #\(name) → 行 \(line)")
+                    headingJump.wrappedValue = HeadingJump(line: line)
+                } else {
+                    Trace.log("プレビュー: 見出し #\(name) が見つからない")
+                }
+                return true
             case nil:
-                // 文書内の見出し（`#…`）や、未保存で基準が無い相対パス。
+                // 未保存で基準が無い相対パス。
                 // OS に渡しても -50 になるだけなので、何もしない。
                 Trace.log("プレビュー: 行き先を決められないリンク \(url)")
                 return true
@@ -104,13 +124,35 @@ public struct MarkdownPreview: View {
                 #if canImport(AppKit)
                 .environment(\.previewSelectionGroup, selectionGroup)
                 #endif
+                // ブロックの位置は中身の中で測る。スクロールしても変わらない。
+                .coordinateSpace(.named(Self.contentSpace))
+                #if canImport(AppKit)
+                // **スクロールは NSScrollView に直接聞く。** macOS のスクロールは
+                // 中身を組み直さずに見える窓だけを動かすので、SwiftUI の位置の知らせが来ない。
+                .background(PreviewScrollObserver { [scrollFollow, onScroll] offset in
+                    guard let onScroll, let line = scrollFollow.previewDidScroll(offset: offset) else { return }
+                    Trace.log("プレビュー同期: プレビューの上端 行 \(line) → 編集画面を送る")
+                    onScroll.follow(line)
+                })
+                #endif
+            }
+            .onPreferenceChange(PreviewBlockTopsKey.self) { [scrollFollow] tops in
+                MainActor.assumeIsolated { scrollFollow.blockTops = tops }
             }
             .onChange(of: anchorLine) { _, line in
+                guard scrollFollow.shouldFollowEditor() else {
+                    Trace.log("プレビュー同期: プレビューが先導した直後なので行 \(line.map(String.init) ?? "nil") には合わせない")
+                    return
+                }
                 scroll(to: line, using: proxy)
+            }
+            .onChange(of: headingJump) { _, request in
+                guard let request else { return }
+                jumpToHeading(line: request.line, using: proxy)
             }
             .onChange(of: blocks.count) { _, _ in
                 // 解析し直した直後は id が振り直されるので、位置を取り直す。
-                scroll(to: anchorLine, using: proxy)
+                scroll(to: currentAnchorLine, using: proxy)
             }
             .onChange(of: selectionReveal) { _, request in
                 guard let request else { return }
@@ -121,7 +163,7 @@ public struct MarkdownPreview: View {
                 // **図が高さを決めたら、送り直す。**
                 // 最初の同期は、図がまだ 24pt だったときの短い中身に対して
                 // 走っている。そのままだと図より下へ届かない。
-                scroll(to: anchorLine, using: proxy)
+                scroll(to: currentAnchorLine, using: proxy)
             }
         }
         }
@@ -167,6 +209,14 @@ public struct MarkdownPreview: View {
                     after: index > 0 ? blocks[index - 1] : nil,
                     fontSize: theme.fontSize
                 ))
+                // 一番上に見えているブロックを知るために測る（プレビュー → 編集画面）。
+                // 間隔の上に測るのは、`scrollTo(_:anchor: .top)` が合わせるのも間隔を含めた上端だから。
+                .background(GeometryReader { row in
+                    Color.clear.preference(
+                        key: PreviewBlockTopsKey.self,
+                        value: [block.id: row.frame(in: .named(Self.contentSpace)).minY]
+                    )
+                })
         }
     }
 
@@ -184,6 +234,7 @@ public struct MarkdownPreview: View {
             return
         }
         Trace.log("プレビュー同期: 行 \(line) → ブロック \(id) を上端へ")
+        scrollFollow.previewWillScrollItself()
         proxy.scrollTo(id, anchor: .top)
     }
 
@@ -194,12 +245,44 @@ public struct MarkdownPreview: View {
     private func reveal(line: Int, using proxy: ScrollViewProxy) {
         guard let id = blockID(containing: line) else { return }
         Trace.log("プレビューの選択: 行 \(line) → ブロック \(id) を見えるところへ")
+        scrollFollow.previewWillScrollItself()
         proxy.scrollTo(id)
+    }
+
+    /// いま上端に合わせる行。プレビューが先導しているあいだは、編集画面ではなくプレビューの行。
+    private var currentAnchorLine: Int? {
+        scrollFollow.leadLine ?? anchorLine
+    }
+
+    /// 見出しへのリンクで送る（#027）。**プレビューが先に動き、編集画面が付いて来る。**
+    ///
+    /// 編集画面も送るのは、送らないと次に編集画面を触ったとき、
+    /// プレビューが元の場所へ引き戻されるため。
+    private func jumpToHeading(line: Int, using proxy: ScrollViewProxy) {
+        scrollFollow.previewLeads(to: line)
+        if let id = blockID(containing: line) {
+            Trace.log("プレビュー: 見出しの行 \(line) → ブロック \(id) を上端へ")
+            proxy.scrollTo(id, anchor: .top)
+        }
+        onOpenLink?.jump?(line)
     }
 
     private func blockID(containing line: Int) -> Int? {
         blocks.blockID(containing: line)
     }
+
+    /// 見出しへのリンクが押された。同じ見出しを続けて押しても効くよう `id` を持つ。
+    private struct HeadingJump: Equatable {
+        let line: Int
+        private let id = UUID()
+
+        init(line: Int) {
+            self.line = line
+        }
+    }
+
+    /// ブロックの位置を測る座標。中身の頭が 0 で、スクロールしても変わらない。
+    private static let contentSpace = "NullnotePreviewContent"
 
     private struct ReloadKey: Hashable {
         let source: String
@@ -229,6 +312,9 @@ public struct MarkdownPreview: View {
             guard !Task.isCancelled else { return }
         }
         blocks = PreviewBuilder.build(source, theme: theme, newlineStyle: newlineStyle)
+        scrollFollow.blockLines = Dictionary(
+            blocks.map { ($0.id, $0.sourceLine) }, uniquingKeysWith: { first, _ in first }
+        )
         #if canImport(AppKit)
         selectionGroup.setDocument(blocks: blocks, source: source)
         #endif

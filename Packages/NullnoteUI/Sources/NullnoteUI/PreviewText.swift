@@ -445,6 +445,8 @@ private struct PreviewTextRepresentable: NSViewRepresentable {
         /// **相対パスを OS に渡さない。** 基準が無いので「アプリケーションを開けません。-50」になる（#013）。
         func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
             let url = (link as? URL) ?? (link as? String).flatMap { URL(string: $0) }
+            Trace.log("プレビュー: リンクが押された \(url?.absoluteString ?? "（読めない）")"
+                + (linkAction == nil ? "（受け手が無いので OS に任せる）" : ""))
             guard let url, let linkAction else { return false }
             return linkAction.handle(url)
         }
@@ -739,6 +741,7 @@ final class LinkHoverTextView: NSTextView {
     /// `NSTextView` に任せると、ドラッグはそのビューの中で止まる。
     /// リンクの上、ダブルクリック、修飾キーを押したクリックは今までどおり任せる。
     override func mouseDown(with event: NSEvent) {
+        Trace.log("プレビュー: クリック リンクの上=\(isOnLink(convert(event.locationInWindow, from: nil))) 窓が前面=\(window?.isKeyWindow ?? false)")
         guard let window, let group = selectionGroup, let member = selectionMember,
               event.clickCount == 1,
               event.modifierFlags.intersection([.shift, .command, .option, .control]).isEmpty,
@@ -786,17 +789,27 @@ final class LinkHoverTextView: NSTextView {
 
     /// その点がリンクの文字の上か。
     private func isOnLink(_ point: NSPoint) -> Bool {
-        guard let storage = textStorage, storage.length > 0, let layoutManager, let container = textContainer
-        else { return false }
-        let index = characterIndexForInsertion(at: point)
-        guard index < storage.length else { return false }
-        let glyphRange = layoutManager.glyphRange(
-            forCharacterRange: NSRange(location: index, length: 1), actualCharacterRange: nil
-        )
-        guard layoutManager.boundingRect(forGlyphRange: glyphRange, in: container).contains(point) else {
-            return false
-        }
+        guard let index = characterIndex(onGlyphAt: point), let storage = textStorage else { return false }
         return storage.attribute(.link, at: index, effectiveRange: nil) != nil
+    }
+
+    /// その点に**実際に字があれば**、その字の位置。余白や行の右の空きなら `nil`。
+    ///
+    /// - Parameter point: このビューの座標。
+    private func characterIndex(onGlyphAt point: NSPoint) -> Int? {
+        guard let storage = textStorage, storage.length > 0, let layoutManager, let container = textContainer
+        else { return nil }
+        // **並べ終えてから聞く。** 並べ方が後回しのあいだは字の枠が見積もりで、
+        // 開いた直後はリンクの上を押しても外れていた（#027 の確認。何か触ると効くようになる）。
+        layoutManager.ensureLayout(for: container)
+        // 字の枠は入れ物の座標。点（ビューの座標）から余白の分を引いて揃える。
+        let origin = textContainerOrigin
+        let inContainer = NSPoint(x: point.x - origin.x, y: point.y - origin.y)
+        let glyph = layoutManager.glyphIndex(for: inContainer, in: container)
+        let rect = layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
+        guard rect.contains(inContainer) else { return nil }
+        let index = layoutManager.characterIndexForGlyph(at: glyph)
+        return index < storage.length ? index : nil
     }
 
     /// 段落をまたいで選んでいれば、選んだところをまとめて写す。
@@ -903,15 +916,8 @@ final class LinkHoverTextView: NSTextView {
     private func updateHover(at point: CGPoint) {
         guard let storage = textStorage, storage.length > 0 else { return }
 
-        // 文字が無い余白でも `characterIndexForInsertion` は近くの位置を返す。
-        // 実際にその字の上にいるかを、字の矩形で確かめる。
-        let index = characterIndexForInsertion(at: point)
-        guard index < storage.length,
-              let layoutManager, let container = textContainer else { return clearHover() }
-
-        let glyphRange = layoutManager.glyphRange(forCharacterRange: NSRange(location: index, length: 1), actualCharacterRange: nil)
-        let rect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: container)
-        guard rect.contains(point) else { return clearHover() }
+        // 文字が無い余白ではリンクの見た目にしない。実際にその字の上にいるかを確かめる。
+        guard let index = characterIndex(onGlyphAt: point) else { return clearHover() }
 
         var effective = NSRange()
         guard storage.attribute(.link, at: index, effectiveRange: &effective) != nil else {

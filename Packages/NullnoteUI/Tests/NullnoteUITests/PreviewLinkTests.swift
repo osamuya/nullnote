@@ -49,9 +49,18 @@ struct PreviewLinkTests {
         #expect(resolve("mailto:a@example.com") == .external(URL(string: "mailto:a@example.com")!))
     }
 
-    @Test("文書内の見出しだけ・未保存の相対パスは決めない")
+    @Test("#… だけなら同じ文書の見出し。符号化は戻す（#027）")
+    func heading() {
+        #expect(resolve("#foo-bar") == .heading("foo-bar"))
+        #expect(resolve("#はじめに") == .heading("はじめに"))
+        #expect(resolve("#%E3%81%AF%E3%81%98%E3%82%81%E3%81%AB") == .heading("はじめに"))
+        // 未保存でも見出しへは飛べる。
+        #expect(PreviewLinkResolver.resolve(URL(string: "#foo")!, relativeTo: nil) == .heading("foo"))
+    }
+
+    @Test("名前の無い # と、未保存の相対パスは決めない")
     func undecided() {
-        #expect(resolve("#はじめに") == nil)
+        #expect(resolve("#") == nil)
         let url = URL(string: "./メモ.md")!
         #expect(PreviewLinkResolver.resolve(url, relativeTo: nil) == nil)
     }

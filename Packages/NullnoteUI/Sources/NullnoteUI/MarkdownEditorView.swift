@@ -18,10 +18,14 @@ import UIKit
 /// 同じ行を続けて指しても別の値になるよう `id` を持つ。
 public struct EditorScrollRequest: Equatable, Sendable {
     public let line: Int
+    /// 着いた行を光らせるか。目次や見出しへのリンクで飛んだときは光らせ、
+    /// プレビューのスクロールに付いて行くときは光らせない（動くたびに光ってうるさい）。
+    public let flashes: Bool
     private let id = UUID()
 
-    public init(line: Int) {
+    public init(line: Int, flashes: Bool = true) {
         self.line = line
+        self.flashes = flashes
     }
 }
 
@@ -1639,7 +1643,9 @@ extension MarkdownEditorView: NSViewRepresentable {
             coordinator.appliedScrollRequest = request
             coordinator.scroll(to: request.line)
             // 目次から飛んだことが分かるよう、その行を光らせる。
-            coordinator.flash(line: request.line)
+            if request.flashes {
+                coordinator.flash(line: request.line)
+            }
         }
         if let request = selectionRequest, request != coordinator.appliedSelectionRequest {
             coordinator.appliedSelectionRequest = request
@@ -1859,7 +1865,9 @@ extension MarkdownEditorView: UIViewRepresentable {
             coordinator.appliedScrollRequest = request
             coordinator.scroll(to: request.line)
             // 目次から飛んだことが分かるよう、その行を光らせる。
-            coordinator.flash(line: request.line)
+            if request.flashes {
+                coordinator.flash(line: request.line)
+            }
         }
         if let request = selectionRequest, request != coordinator.appliedSelectionRequest {
             coordinator.appliedSelectionRequest = request

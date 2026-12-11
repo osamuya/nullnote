@@ -7,6 +7,8 @@ public enum PreviewLinkTarget: Equatable {
     case local(URL)
     /// `https:`・`mailto:` など。OS に任せる。
     case external(URL)
+    /// 同じ文書の見出し（`#名前` だけのリンク。#027）。符号化は戻してある。
+    case heading(String)
 }
 
 /// リンクに書かれた場所を解釈する。
@@ -20,14 +22,22 @@ public enum PreviewLinkResolver {
     /// - Parameters:
     ///   - link: リンクの URL（`PreviewModel` が `link.destination` から作ったもの）。
     ///   - document: 文書のファイル。相対パスの基準にする。新規で未保存なら `nil`。
-    /// - Returns: 行き先。文書内の見出しへのリンク（`#…` だけ）や、基準が無くて決められないときは `nil`。
+    /// - Returns: 行き先。基準が無くて決められないときは `nil`。
     public static func resolve(_ link: URL, relativeTo document: URL?) -> PreviewLinkTarget? {
         if let scheme = link.scheme?.lowercased(), scheme != "file" {
             return .external(link)
         }
 
-        // `#見出し` や `?…` はファイルの場所ではないので外す。
         var written = link.relativeString
+
+        // `#名前` だけなら同じ文書の見出し。
+        if written.hasPrefix("#") {
+            guard let name = link.fragment(percentEncoded: false), !name.isEmpty else { return nil }
+            return .heading(name)
+        }
+
+        // 別のファイルの `#見出し` や `?…` はファイルの場所ではないので外す。
+        // そのファイルの見出しまでは送らない（開くだけ）。
         if let cut = written.firstIndex(where: { $0 == "#" || $0 == "?" }) {
             written = String(written[..<cut])
         }
@@ -63,9 +73,16 @@ public enum PreviewLinkResolver {
 public struct PreviewLinkOpener: Sendable {
     /// 文書を基準に解決した場所を受け取る。ファイルがあるかはまだ見ていない。
     public let open: @MainActor @Sendable (URL) -> Void
+    /// 同じ文書の見出しへのリンク（#027）。見出しの行（1 始まり）を受け取る。
+    /// 無ければ何もしない。
+    public let jump: (@MainActor @Sendable (Int) -> Void)?
 
-    public init(open: @escaping @MainActor @Sendable (URL) -> Void) {
+    public init(
+        open: @escaping @MainActor @Sendable (URL) -> Void,
+        jump: (@MainActor @Sendable (Int) -> Void)? = nil
+    ) {
         self.open = open
+        self.jump = jump
     }
 }
 
