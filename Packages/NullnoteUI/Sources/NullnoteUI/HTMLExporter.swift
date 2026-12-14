@@ -25,7 +25,7 @@ public enum HTMLExporter {
     ///   - source: 文書の本文。
     ///   - documentURL: 文書のファイル。画像の相対パスの基準と、頁の題の代わりに使う。
     ///   - newlineStyle: 普通の改行の読み方。プレビューと同じ設定を渡す。
-    ///   - mermaidThemes: 図のテーマ。ライトとダークの両方で描く。
+    ///   - mermaidThemes: 図のテーマ。ライトのテーマで描く。
     ///   - requestAccess: 画像のあるフォルダの閲覧を頼む手立て。読めなかったときに一度だけ呼ぶ。
     public static func make(
         source: String,
@@ -36,8 +36,9 @@ public enum HTMLExporter {
     ) async -> Result {
         let document = Document(parsing: source)
         let theme = MarkdownTheme.standard()
-        let light = palette(theme, in: NSAppearance(named: .aqua))
-        let dark = palette(theme, in: NSAppearance(named: .darkAqua))
+        // **いつもライトで、地は白。** 開いた人の外観に合わせると、夕方に開いたら
+        // ダークになる。人に渡す資料は、相手の設定で見た目が変わらないほうがよい。
+        let colors = palette(theme, in: NSAppearance(named: .aqua))
 
         // 図を先に全部描いておく。変換の途中では待てないため。
         var diagrams: [String: String] = [:]
@@ -46,12 +47,8 @@ public enum HTMLExporter {
         if !codes.isEmpty {
             let renderer = DiagramSVGRenderer()
             for code in codes where diagrams[code] == nil {
-                let lightSVG = await renderer.svg(code, theme: mermaidThemes.light.rawValue, background: light.background)
-                let darkSVG = await renderer.svg(code, theme: mermaidThemes.dark.rawValue, background: dark.background)
-                if let lightSVG, let darkSVG {
-                    diagrams[code] = HTMLExportPage.diagram(
-                        lightSVG: lightSVG, darkSVG: darkSVG, alt: String(localized: "図", bundle: .module)
-                    )
+                if let svg = await renderer.svg(code, theme: mermaidThemes.light.rawValue, background: colors.background) {
+                    diagrams[code] = HTMLExportPage.diagram(svg: svg, alt: String(localized: "図", bundle: .module))
                 } else {
                     failedDiagrams += codes.filter { $0 == code }.count
                     diagrams[code] = ""
@@ -91,8 +88,7 @@ public enum HTMLExporter {
         let html = HTMLExportPage.document(
             title: HTMLExportPage.title(of: source, fallback: fallbackTitle),
             body: renderer.render(document),
-            light: light,
-            dark: dark
+            palette: colors
         )
         Trace.log("HTML 書き出し: \(html.utf8.count) バイト、図 \(diagrams.count) 個（失敗 \(failedDiagrams)）、画像を読めない \(missingImages) 個")
         return Result(html: html, missingImages: missingImages, failedDiagrams: failedDiagrams)
@@ -130,8 +126,9 @@ public enum HTMLExporter {
 
     // MARK: - 色
 
-    /// テーマの色を、その外観で解いて `#rrggbb` にする。
+    /// テーマの色を、その外観で解いて `#rrggbb` にする。地は白。
     static func palette(_ theme: MarkdownTheme, in appearance: NSAppearance?) -> HTMLExportPalette {
+        let paper = NSColor.white
         let appearance = appearance ?? NSAppearance.currentDrawing()
         func hex(_ color: PlatformColor) -> String { color.resolvedHex(in: appearance) }
         // 半透明の色は、地の色に重ねた結果を使う。
@@ -139,7 +136,7 @@ public enum HTMLExporter {
             var result = "#000000"
             appearance.performAsCurrentDrawingAppearance {
                 guard let top = color.usingColorSpace(.sRGB),
-                      let bottom = theme.background.usingColorSpace(.sRGB)
+                      let bottom = paper.usingColorSpace(.sRGB)
                 else { return }
                 let alpha = top.alphaComponent
                 let mixed = NSColor(
@@ -153,7 +150,7 @@ public enum HTMLExporter {
             return result
         }
         return HTMLExportPalette(
-            background: hex(theme.background),
+            background: hex(paper),
             text: hex(theme.text),
             heading: hex(theme.heading),
             marker: hex(theme.marker),

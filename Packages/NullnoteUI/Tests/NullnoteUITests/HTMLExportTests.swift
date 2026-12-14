@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Markdown
 import Testing
@@ -114,18 +115,22 @@ struct HTMLExportTests {
         #expect(HTMLExportPage.title(of: "## 小だけ", fallback: "ファイル名") == "ファイル名")
     }
 
-    @Test("頁にはライトとダークの両方の色が入る")
+    @Test("頁はいつもライト。開いた人の外観では切り替えない")
     func page() {
-        var light = HTMLExportPalette.sample
-        light.background = "#f5f5f5"
-        var dark = HTMLExportPalette.sample
-        dark.background = "#293238"
-        let html = HTMLExportPage.document(title: "a < b", body: "<p>x</p>\n", light: light, dark: dark)
+        let html = HTMLExportPage.document(title: "a < b", body: "<p>x</p>\n", palette: .sample)
         #expect(html.hasPrefix("<!DOCTYPE html>"))
         #expect(html.contains("<title>a &lt; b</title>"))
-        #expect(html.contains("--background: #f5f5f5;"))
-        #expect(html.contains("@media (prefers-color-scheme: dark)"))
-        #expect(html.contains("--background: #293238;"))
+        #expect(html.contains("--background: #ffffff;"))
+        #expect(html.contains("<meta name=\"color-scheme\" content=\"light\">"))
+        #expect(!html.contains("prefers-color-scheme"))
+    }
+
+    @Test("書き出しの地は白、文字はテーマの黒")
+    @MainActor
+    func paletteIsLightOnWhite() {
+        let palette = HTMLExporter.palette(.standard(appearance: .dark), in: NSAppearance(named: .aqua))
+        #expect(palette.background == "#ffffff")
+        #expect(palette.text == "#1c1c1e")
     }
 
     @Test("書き出すファイルの名前は、拡張子を .html に替えたもの")
@@ -139,7 +144,7 @@ struct HTMLExportTests {
 @MainActor
 struct HTMLExporterTests {
 
-    @Test("図をライトとダークの絵にして埋め込む", .timeLimit(.minutes(1)))
+    @Test("図を絵にして埋め込む", .timeLimit(.minutes(1)))
     func diagram() async {
         let result = await HTMLExporter.make(
             source: "# 図\n\n```mermaid\ngraph TD\nA-->B\n```\n",
@@ -147,7 +152,8 @@ struct HTMLExporterTests {
             newlineStyle: .markdown
         )
         #expect(result.failedDiagrams == 0)
-        #expect(result.html.contains("<figure class=\"diagram\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"data:image/svg+xml;base64,"))
+        #expect(result.html.contains("<figure class=\"diagram\"><img src=\"data:image/svg+xml;base64,"))
+        #expect(!result.html.contains("prefers-color-scheme"))
         #expect(!result.html.contains("language-mermaid"))
     }
 

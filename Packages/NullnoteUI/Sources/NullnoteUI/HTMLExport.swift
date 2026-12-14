@@ -308,19 +308,19 @@ enum HTMLExportPage {
         return first.map(\.title).flatMap { $0.isEmpty ? nil : $0 } ?? fallback
     }
 
-    /// 1枚の頁にする。ライトとダークは、開いた人の設定に合わせて切り替わる。
-    static func document(title: String, body: String, light: HTMLExportPalette, dark: HTMLExportPalette) -> String {
+    /// 1枚の頁にする。**いつもライト。** 開いた人の外観では切り替えない。
+    static func document(title: String, body: String, palette: HTMLExportPalette) -> String {
         """
         <!DOCTYPE html>
         <html>
         <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="color-scheme" content="light dark">
+        <meta name="color-scheme" content="light">
         <meta name="generator" content="Nullnote">
         <title>\(HTMLRenderer.escaped(title))</title>
         <style>
-        \(style(light: light, dark: dark))
+        \(style(palette))
         </style>
         </head>
         <body>
@@ -333,7 +333,7 @@ enum HTMLExportPage {
     }
 
     /// 見た目の指定。大きさの比率はプレビューと同じ（`MarkdownTheme.headingFontSize`）。
-    static func style(light: HTMLExportPalette, dark: HTMLExportPalette) -> String {
+    static func style(_ palette: HTMLExportPalette) -> String {
         func variables(_ palette: HTMLExportPalette) -> String {
             """
               --background: \(palette.background);
@@ -356,12 +356,7 @@ enum HTMLExportPage {
         }
         return """
         :root {
-        \(variables(light))
-        }
-        @media (prefers-color-scheme: dark) {
-          :root {
-        \(variables(dark))
-          }
+        \(variables(palette))
         }
         * { box-sizing: border-box; }
         html { background: var(--background); }
@@ -419,15 +414,9 @@ enum HTMLExportPage {
         """
     }
 
-    /// 図を置く。ライトとダークの絵を持ち、開いた人の設定で出し分ける。
-    static func diagram(lightSVG: String, darkSVG: String, alt: String) -> String {
-        """
-        <figure class="diagram"><picture>\
-        <source media="(prefers-color-scheme: dark)" srcset="\(dataURL(svg: darkSVG))">\
-        <img src="\(dataURL(svg: lightSVG))" alt="\(HTMLRenderer.attribute(alt))">\
-        </picture></figure>
-
-        """
+    /// 図を置く。
+    static func diagram(svg: String, alt: String) -> String {
+        "<figure class=\"diagram\"><img src=\"\(dataURL(svg: svg))\" alt=\"\(HTMLRenderer.attribute(alt))\"></figure>\n"
     }
 
     /// 絵を頁の中に埋める形にする。`<img>` に入れると、図ごとの CSS が混ざらない。
