@@ -32,6 +32,8 @@ struct NullnoteApp: App {
     private var mermaidLightTheme: MermaidTheme = .lightDefault
     @AppStorage(AppSettings.mermaidDarkThemeKey)
     private var mermaidDarkTheme: MermaidTheme = .darkDefault
+    @AppStorage(AppSettings.htmlImageStyleKey)
+    private var htmlImageStyle: HTMLImageStyle = .embedded
 
     init() {
         AppSettings.registerDefaults()
@@ -130,7 +132,8 @@ struct NullnoteApp: App {
                 addsHardBreakOnNewline: $addsHardBreakOnNewline,
                 ignoresWhitespace: $ignoresWhitespace,
                 mermaidLightTheme: $mermaidLightTheme,
-                mermaidDarkTheme: $mermaidDarkTheme
+                mermaidDarkTheme: $mermaidDarkTheme,
+                htmlImageStyle: $htmlImageStyle
             )
             .tint(control)
         }

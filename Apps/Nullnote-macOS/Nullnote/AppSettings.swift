@@ -16,6 +16,7 @@ enum AppSettings {
     static let ignoresWhitespaceKey = "mergeIgnoresWhitespace"
     static let mermaidLightThemeKey = "previewMermaidLightTheme"
     static let mermaidDarkThemeKey = "previewMermaidDarkTheme"
+    static let htmlImageStyleKey = "htmlExportImageStyle"
 
     /// 保存パネルを最初から詳細表示（ファイルブラウザ）で開かせる AppKit のキー。
     ///
@@ -71,6 +72,10 @@ enum AppSettings {
             // mermaid の既定（default）は紫・黄緑・黄が混ざり、本文の地から浮く。
             mermaidLightThemeKey: MermaidTheme.lightDefault.rawValue,
             mermaidDarkThemeKey: MermaidTheme.darkDefault.rawValue,
+
+            // HTML の書き出しでは、画像と図を**頁の中に埋める**（D-84・D-85）。
+            // 1つのファイルで完結し、送るときに画像を渡し忘れない。
+            htmlImageStyleKey: HTMLImageStyle.embedded.rawValue,
         ])
 
         migrateBreaksOnNewline()

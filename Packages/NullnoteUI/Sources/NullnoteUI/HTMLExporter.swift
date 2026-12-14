@@ -4,10 +4,11 @@ import Markdown
 import UniformTypeIdentifiers
 import WebKit
 
-/// 文書を1つの HTML ファイルの中身にする（#027。判断の記録は D-84）。
+/// 文書を HTML ファイルの中身にする（#027。判断の記録は D-84・D-85）。
 ///
 /// 文字の変換は `HTMLRenderer`。ここでは、図を絵（SVG）にし、手元の画像を読み、
-/// テーマの色をライトとダークの両方で解いて、1枚の頁にまとめる。
+/// テーマの色をライトで解いて、1枚の頁にまとめる。画像と図は、頁の中に埋めるか、
+/// 横に置くフォルダのファイルにする。**ファイルには書かない。** 書くのは呼ぶ側。
 @MainActor
 public enum HTMLExporter {
 
@@ -19,6 +20,15 @@ public enum HTMLExporter {
         public let missingImages: Int
         /// 絵にできなかった図の数。コードのまま残っている。
         public let failedDiagrams: Int
+        /// 頁の横のフォルダに置くファイル（画像と図）。埋め込むときは空。
+        public let files: [File]
+    }
+
+    /// 頁の横のフォルダに置く1つのファイル。
+    public struct File: Sendable, Equatable {
+        /// フォルダの中での名前。
+        public let name: String
+        public let data: Data
     }
 
     /// - Parameters:
@@ -27,18 +37,31 @@ public enum HTMLExporter {
     ///   - newlineStyle: 普通の改行の読み方。プレビューと同じ設定を渡す。
     ///   - mermaidThemes: 図のテーマ。ライトのテーマで描く。
     ///   - requestAccess: 画像のあるフォルダの閲覧を頼む手立て。読めなかったときに一度だけ呼ぶ。
+    ///   - assetFolder: 画像と図を置くフォルダの名前（頁から見た相対の場所）。
+    ///     `nil` なら頁の中に埋める。
     public static func make(
         source: String,
         documentURL: URL?,
         newlineStyle: NewlineStyle,
         mermaidThemes: MermaidThemes = MermaidThemes(),
-        requestAccess: ImageAccessRequester? = nil
+        requestAccess: ImageAccessRequester? = nil,
+        assetFolder: String? = nil
     ) async -> Result {
         let document = Document(parsing: source)
         let theme = MarkdownTheme.standard()
         // **いつもライトで、地は白。** 開いた人の外観に合わせると、夕方に開いたら
         // ダークになる。人に渡す資料は、相手の設定で見た目が変わらないほうがよい。
         let colors = palette(theme, in: NSAppearance(named: .aqua))
+
+        // 横のフォルダに置くファイル。名前が重ならないように振る。
+        var files: [File] = []
+        var names = HTMLExportPage.AssetNames()
+        /// ファイルにして、頁から指す場所を返す。
+        func place(_ data: Data, named name: String, in folder: String) -> String {
+            let unique = names.claim(name)
+            files.append(File(name: unique, data: data))
+            return HTMLExportPage.assetPath(folder: folder, file: unique)
+        }
 
         // 図を先に全部描いておく。変換の途中では待てないため。
         var diagrams: [String: String] = [:]
@@ -48,7 +71,12 @@ public enum HTMLExporter {
             let renderer = DiagramSVGRenderer()
             for code in codes where diagrams[code] == nil {
                 if let svg = await renderer.svg(code, theme: mermaidThemes.light.rawValue, background: colors.background) {
-                    diagrams[code] = HTMLExportPage.diagram(svg: svg, alt: String(localized: "図", bundle: .module))
+                    let src = if let assetFolder {
+                        place(Data(svg.utf8), named: "diagram\(diagrams.count + 1).svg", in: assetFolder)
+                    } else {
+                        HTMLExportPage.dataURL(svg: svg)
+                    }
+                    diagrams[code] = HTMLExportPage.diagram(src: src, alt: String(localized: "図", bundle: .module))
                 } else {
                     failedDiagrams += codes.filter { $0 == code }.count
                     diagrams[code] = ""
@@ -60,15 +88,25 @@ public enum HTMLExporter {
         var images: [String: String] = [:]
         var missingImages = 0
         var askedFolders: Set<URL> = []
+        // 書き方が違っても同じファイルなら、フォルダには1つだけ置く。
+        var placed: [URL: String] = [:]
         for written in imageSources(in: document) where images[written] == nil {
             guard case let .local(url)? = ImageSourceResolver.resolve(written, relativeTo: documentURL) else { continue }
+            if let src = placed[url.standardizedFileURL] {
+                images[written] = src
+                continue
+            }
             var data = try? Data(contentsOf: url)
             let folder = url.deletingLastPathComponent()
             if data == nil, let requestAccess, !askedFolders.contains(folder) {
                 askedFolders.insert(folder)
                 if await requestAccess.request(folder) { data = try? Data(contentsOf: url) }
             }
-            if let data {
+            if let data, let assetFolder {
+                let src = place(data, named: url.lastPathComponent, in: assetFolder)
+                placed[url.standardizedFileURL] = src
+                images[written] = src
+            } else if let data {
                 let mime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
                 images[written] = HTMLExportPage.dataURL(data, mimeType: mime)
             } else {
@@ -90,8 +128,28 @@ public enum HTMLExporter {
             body: renderer.render(document),
             palette: colors
         )
-        Trace.log("HTML 書き出し: \(html.utf8.count) バイト、図 \(diagrams.count) 個（失敗 \(failedDiagrams)）、画像を読めない \(missingImages) 個")
-        return Result(html: html, missingImages: missingImages, failedDiagrams: failedDiagrams)
+        Trace.log("HTML 書き出し: \(html.utf8.count) バイト、図 \(diagrams.count) 個（失敗 \(failedDiagrams)）、画像を読めない \(missingImages) 個、横に置く \(files.count) 個")
+        return Result(html: html, missingImages: missingImages, failedDiagrams: failedDiagrams, files: files)
+    }
+
+    /// 画像と図を置くフォルダの名前。書き出すファイルの名前から拡張子を除いたもの。
+    ///
+    /// 拡張子が無いと、ファイルとフォルダが同じ名前になって置けないので、後ろに足す。
+    public static func assetFolderName(for destination: URL) -> String {
+        let base = destination.deletingPathExtension().lastPathComponent
+        return base == destination.lastPathComponent ? base + "_files" : base
+    }
+
+    /// 横のフォルダに置くもの（手元の画像か図）が文書にあるか。
+    ///
+    /// 無ければフォルダを作らないので、書き込みの許可も頼まずに済む。
+    public static func hasAssets(in source: String, documentURL: URL?) -> Bool {
+        let document = Document(parsing: source)
+        if !mermaidCodes(in: document).isEmpty { return true }
+        return imageSources(in: document).contains { written in
+            if case .local? = ImageSourceResolver.resolve(written, relativeTo: documentURL) { return true }
+            return false
+        }
     }
 
     /// 書き出すファイルの名前。元のファイルの拡張子を `.html` に替える。

@@ -14,24 +14,28 @@ struct SettingsView: View {
     @Binding var ignoresWhitespace: Bool
     @Binding var mermaidLightTheme: MermaidTheme
     @Binding var mermaidDarkTheme: MermaidTheme
+    @Binding var htmlImageStyle: HTMLImageStyle
 
-    /// 設定の窓の幅。
-    private static let windowWidth: CGFloat = 460
+    /// 1列の幅。2列並べるので、窓の幅はこの倍になる。
+    private static let columnWidth: CGFloat = 460
     /// 各欄の右側（操作と説明文）の幅。**すべての欄で揃える。**
     /// 説明文の長い欄が増えたので広げた（240 → 300。2026-10-02）。
     private static let controlWidth: CGFloat = 300
 
     var body: some View {
-        Form {
-            LabeledContent("テーマ") {
-                Picker("テーマ", selection: $appearance) {
-                    ForEach(MarkdownAppearance.allCases) { option in
-                        Text(option.label).tag(option)
+        // 2列に並べる。1列だと縦に長くなり、下の項目まで届きにくい（2026-12-14）。
+        // 左は書くとき、右は見せ方と書き出し。高さがだいたい揃うように分けた。
+        HStack(alignment: .top, spacing: 0) {
+            column {
+                LabeledContent("テーマ") {
+                    Picker("テーマ", selection: $appearance) {
+                        ForEach(MarkdownAppearance.allCases) { option in
+                            Text(option.label).tag(option)
+                        }
                     }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: Self.controlWidth)
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: Self.controlWidth)
             }
 
             LabeledContent("編集画面") {
@@ -91,23 +95,39 @@ struct SettingsView: View {
                 .frame(width: Self.controlWidth, alignment: .leading)
             }
 
-            LabeledContent("プレビュー") {
-                VStack(alignment: .leading, spacing: 4) {
-                    Picker("改行の扱い", selection: $newlineStyle) {
-                        ForEach(NewlineStyle.allCases) { option in
-                            Text(option.label).tag(option)
-                        }
-                    }
-                    .fixedSize()
-                    Text("Markdown は行末に半角スペース2つを置いたときだけ改行し、そのままの改行は前の行につなげます。「改行で段落を分ける」は、改行1つで段落を終える書き方（日本語の文章など）に合わせたものです。どれを選んでも本文は書き換えません。")
+            LabeledContent("文字サイズ") {
+                VStack(alignment: .leading, spacing: 6) {
+                    Slider(
+                        value: $fontSize,
+                        in: Double(MarkdownTheme.minimumFontSize)...Double(MarkdownTheme.maximumFontSize),
+                        step: 1
+                    )
+                    Text(verbatim: "\(Int(fontSize)) pt")
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        // `LabeledContent` の中は右揃えが受け継がれる。
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .monospacedDigit()
                 }
-                .frame(width: Self.controlWidth, alignment: .leading)
+                .frame(width: Self.controlWidth)
+            }
+            }
+            column {
+                LabeledContent("プレビュー") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Picker("改行の扱い", selection: $newlineStyle) {
+                            ForEach(NewlineStyle.allCases) { option in
+                                Text(option.label).tag(option)
+                            }
+                        }
+                        .fixedSize()
+                        Text("Markdown は行末に半角スペース2つを置いたときだけ改行し、そのままの改行は前の行につなげます。「改行で段落を分ける」は、改行1つで段落を終える書き方（日本語の文章など）に合わせたものです。どれを選んでも本文は書き換えません。")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            // `LabeledContent` の中は右揃えが受け継がれる。
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(width: Self.controlWidth, alignment: .leading)
             }
 
             LabeledContent("図（mermaid）") {
@@ -123,6 +143,25 @@ struct SettingsView: View {
                         }
                     }
                     Text("プレビューの図の配色です。拡大して見るときと、画像に書き出すときも同じ配色になります。図の中に %%{init: {'theme': 'forest'}}%% と書いた図は、そちらが優先されます。")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        // `LabeledContent` の中は右揃えが受け継がれる。
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(width: Self.controlWidth, alignment: .leading)
+            }
+
+            LabeledContent("HTML の書き出し") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Picker("画像", selection: $htmlImageStyle) {
+                        ForEach(HTMLImageStyle.allCases) { option in
+                            Text(option.label).tag(option)
+                        }
+                    }
+                    .fixedSize()
+                    Text("「画像を別ファイルで保存」を選ぶと、HTML と同じ場所に同じ名前のフォルダを作り、画像と図をその中に入れます。書き出すときの保存の画面でも選べます。")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -162,24 +201,18 @@ struct SettingsView: View {
                 }
                 .frame(width: Self.controlWidth, alignment: .leading)
             }
-
-            LabeledContent("文字サイズ") {
-                VStack(alignment: .leading, spacing: 6) {
-                    Slider(
-                        value: $fontSize,
-                        in: Double(MarkdownTheme.minimumFontSize)...Double(MarkdownTheme.maximumFontSize),
-                        step: 1
-                    )
-                    Text(verbatim: "\(Int(fontSize)) pt")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                .frame(width: Self.controlWidth)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// 1列ぶん。列ごとに `Form` を分け、高さは中身に合わせる。
+    private func column<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        Form {
+            content()
+        }
         .formStyle(.grouped)
-        .frame(width: Self.windowWidth)
+        .frame(width: Self.columnWidth)
         .fixedSize(horizontal: false, vertical: true)
     }
 }

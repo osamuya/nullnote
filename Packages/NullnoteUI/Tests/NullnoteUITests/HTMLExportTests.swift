@@ -174,6 +174,87 @@ struct HTMLExporterTests {
         #expect(result.html.contains("src=\"missing.png\""))
         #expect(result.html.contains("src=\"https://example.com/c.png\""))
         #expect(result.missingImages == 1)
+        #expect(result.files.isEmpty)
+    }
+
+    @Test("別ファイルで保存するときは、画像と図を横のフォルダのファイルにして指す", .timeLimit(.minutes(1)))
+    func separateFiles() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let sub = folder.appendingPathComponent("sub")
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let png = Data([0x89, 0x50, 0x4E, 0x47])
+        try png.write(to: folder.appendingPathComponent("a.png"))
+        try Data([1]).write(to: sub.appendingPathComponent("A.png"))
+        try Data([2]).write(to: folder.appendingPathComponent("写真 1.jpg"))
+        let document = folder.appendingPathComponent("doc.md")
+
+        let result = await HTMLExporter.make(
+            source: """
+            ![a](a.png) ![again](./a.png)
+
+            ![other](sub/A.png)
+
+            ![jp](<写真 1.jpg>)
+
+            ![b](missing.png) ![c](https://example.com/c.png)
+
+            ```mermaid
+            graph TD
+            A-->B
+            ```
+            """,
+            documentURL: document,
+            newlineStyle: .markdown,
+            assetFolder: "レポート 1"
+        )
+        #expect(result.files.map(\.name) == ["diagram1.svg", "a.png", "A-2.png", "写真 1.jpg"])
+        #expect(result.files.first { $0.name == "a.png" }?.data == png)
+        let folderPath = "%E3%83%AC%E3%83%9D%E3%83%BC%E3%83%88%201"
+        #expect(result.html.contains("<figure class=\"diagram\"><img src=\"\(folderPath)/diagram1.svg\""))
+        // 同じファイルは書き方が違っても1つだけ置き、どちらもそれを指す。
+        #expect(result.html.components(separatedBy: "src=\"\(folderPath)/a.png\"").count == 3)
+        #expect(result.html.contains("src=\"\(folderPath)/A-2.png\""))
+        #expect(result.html.contains("src=\"\(folderPath)/%E5%86%99%E7%9C%9F%201.jpg\""))
+        #expect(result.html.contains("src=\"missing.png\""))
+        #expect(result.html.contains("src=\"https://example.com/c.png\""))
+        #expect(!result.html.contains("data:"))
+        #expect(result.missingImages == 1)
+        #expect(result.failedDiagrams == 0)
+    }
+
+    @Test("横のフォルダに置くものがあるか。https の画像だけなら無い")
+    func hasAssets() {
+        let document = URL(fileURLWithPath: "/tmp/doc.md")
+        #expect(HTMLExporter.hasAssets(in: "![a](a.png)", documentURL: document))
+        #expect(HTMLExporter.hasAssets(in: "```mermaid\ngraph TD\nA-->B\n```", documentURL: nil))
+        #expect(!HTMLExporter.hasAssets(in: "![c](https://example.com/c.png)\n\n本文", documentURL: document))
+    }
+
+    @Test("フォルダの名前は、書き出すファイルの名前から拡張子を除いたもの")
+    func assetFolderName() {
+        #expect(HTMLExporter.assetFolderName(for: URL(fileURLWithPath: "/tmp/メモ.html")) == "メモ")
+        #expect(HTMLExporter.assetFolderName(for: URL(fileURLWithPath: "/tmp/メモ")) == "メモ_files")
+    }
+}
+
+@Suite("HTML の書き出し：横に置くファイルの名前（D-85）")
+struct HTMLExportAssetNameTests {
+
+    @Test("重なる名前は番号を足して分ける。大文字と小文字は区別しない")
+    func unique() {
+        var names = HTMLExportPage.AssetNames()
+        #expect(names.claim("a.png") == "a.png")
+        #expect(names.claim("A.PNG") == "A-2.PNG")
+        #expect(names.claim("a.png") == "a-3.png")
+        #expect(names.claim("README") == "README")
+        #expect(names.claim("readme") == "readme-2")
+        #expect(names.claim("") == "image")
+    }
+
+    @Test("頁から指す場所は、名前を符号にしてつなぐ")
+    func path() {
+        #expect(HTMLExportPage.assetPath(folder: "doc", file: "a b#?.png") == "doc/a%20b%23%3F.png")
     }
 }
 

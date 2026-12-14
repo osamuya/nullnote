@@ -414,9 +414,41 @@ enum HTMLExportPage {
         """
     }
 
-    /// 図を置く。
-    static func diagram(svg: String, alt: String) -> String {
-        "<figure class=\"diagram\"><img src=\"\(dataURL(svg: svg))\" alt=\"\(HTMLRenderer.attribute(alt))\"></figure>\n"
+    /// 図を置く。`src` は埋めた絵（`data:`）か、横のフォルダのファイル。
+    static func diagram(src: String, alt: String) -> String {
+        "<figure class=\"diagram\"><img src=\"\(HTMLRenderer.attribute(src))\" alt=\"\(HTMLRenderer.attribute(alt))\"></figure>\n"
+    }
+
+    /// 頁から横のフォルダのファイルを指す場所。空白や日本語の名前でも指せるように符号にする。
+    static func assetPath(folder: String, file: String) -> String {
+        [folder, file].map { component in
+            // `urlPathAllowed` は `/` を通すので、名前の中の `/` も符号にする。
+            var allowed = CharacterSet.urlPathAllowed
+            allowed.remove("/")
+            return component.addingPercentEncoding(withAllowedCharacters: allowed) ?? component
+        }.joined(separator: "/")
+    }
+
+    /// 横のフォルダに置くファイルの名前を、重ならないように振る。
+    ///
+    /// 違うフォルダの同じ名前の画像は `photo.png` `photo-2.png` のように分ける。
+    /// Mac のディスクは大文字と小文字を区別しないことが多いので、区別せずに比べる。
+    struct AssetNames {
+        private var taken: Set<String> = []
+
+        mutating func claim(_ wanted: String) -> String {
+            let name = wanted.isEmpty ? "image" : wanted
+            let stem = (name as NSString).deletingPathExtension
+            let ext = (name as NSString).pathExtension
+            var candidate = name
+            var number = 2
+            while taken.contains(candidate.lowercased()) {
+                candidate = ext.isEmpty ? "\(stem)-\(number)" : "\(stem)-\(number).\(ext)"
+                number += 1
+            }
+            taken.insert(candidate.lowercased())
+            return candidate
+        }
     }
 
     /// 絵を頁の中に埋める形にする。`<img>` に入れると、図ごとの CSS が混ざらない。

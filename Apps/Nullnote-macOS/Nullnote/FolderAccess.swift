@@ -77,6 +77,20 @@ enum FolderAccess {
         )
     }
 
+    /// フォルダに書き込む許可を頼む。HTML の画像を横のフォルダに保存するため（D-85）。
+    ///
+    /// 保存の画面でもらえるのは、選んだ HTML ファイル1つへの許可だけ。
+    /// 横にフォルダを作るには、置き場所のフォルダへの書き込みが要る。
+    ///
+    /// - Returns: 許可されたら `true`。
+    static func requestWritingForHTMLImages(in folder: URL) async -> Bool {
+        await request(
+            for: folder,
+            message: String(localized: "画像を別ファイルで保存するために、「\(folder.lastPathComponent)」への書き込みを許可してください。"),
+            isSatisfied: { FileManager.default.isWritableFile(atPath: $0.path) }
+        )
+    }
+
     private static func request(
         for folder: URL,
         message: String,

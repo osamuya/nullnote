@@ -93,6 +93,98 @@
         }
       }
     },
+    "HTML の書き出し" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML-Export"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML Export"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportation HTML"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML の書き出し"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML 내보내기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML 导出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML 輸出"
+          }
+        }
+      }
+    },
+    "HTML を書き出しました" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML exportiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML exported"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML exporté"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML を書き出しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML을 내보냈습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导出 HTML"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已輸出 HTML"
+          }
+        }
+      }
+    },
     "HTML を書き出しました（一部はそのまま）" : {
       "localizations" : {
         "de" : {
@@ -457,6 +549,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "若要顯示「%@」中的影像，請允許取用此檔案夾。"
+          }
+        }
+      }
+    },
+    "「%@」への書き込みが許可されなかったので、画像と図は HTML の中に埋め込みました。" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Schreiben in „%@“ wurde nicht erlaubt, daher wurden Bilder und Diagramme in das HTML eingebettet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing to “%@” wasn’t allowed, so images and diagrams were embedded in the HTML."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’écriture dans « %@ » n’a pas été autorisée ; les images et diagrammes ont donc été intégrés au HTML."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」への書き込みが許可されなかったので、画像と図は HTML の中に埋め込みました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’에 쓰기가 허용되지 않아 이미지와 다이어그램을 HTML 안에 포함했습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未允许写入“%@”，因此图像和图表已嵌入 HTML 中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未允許寫入「%@」，因此影像和圖表已嵌入 HTML 中。"
+          }
+        }
+      }
+    },
+    "「画像を別ファイルで保存」を選ぶと、HTML と同じ場所に同じ名前のフォルダを作り、画像と図をその中に入れます。書き出すときの保存の画面でも選べます。" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit „Bilder als separate Dateien sichern“ wird neben der HTML-Datei ein Ordner mit demselben Namen erstellt, in dem Bilder und Diagramme abgelegt werden. Du kannst dies auch beim Exportieren im Sichern-Dialog wählen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With “Save images as separate files”, a folder with the same name as the HTML file is created next to it, and images and diagrams are placed inside. You can also choose this in the save dialog when exporting."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec « Enregistrer les images dans des fichiers séparés », un dossier portant le même nom que le fichier HTML est créé à côté de celui-ci, et les images et diagrammes y sont placés. Vous pouvez aussi faire ce choix dans la zone d’enregistrement lors de l’exportation."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「画像を別ファイルで保存」を選ぶと、HTML と同じ場所に同じ名前のフォルダを作り、画像と図をその中に入れます。書き出すときの保存の画面でも選べます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘이미지를 별도 파일로 저장’을 선택하면 HTML과 같은 위치에 같은 이름의 폴더를 만들고 이미지와 다이어그램을 그 안에 넣습니다. 내보낼 때 저장 화면에서도 선택할 수 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择“将图像存储为单独的文件”后，会在 HTML 旁边创建一个同名文件夹，并将图像和图表放入其中。导出时也可以在存储对话框中选择。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇「將影像儲存為個別檔案」後，會在 HTML 旁邊建立一個同名檔案夾，並將影像和圖表放入其中。輸出時也可以在儲存對話框中選擇。"
           }
         }
       }
@@ -2497,6 +2681,52 @@
         }
       }
     },
+    "画像" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Images"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Images"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图像"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "影像"
+          }
+        }
+      }
+    },
     "画像 %lld 個を埋め込めませんでした。HTML では、書いてあった場所を指したままです。" : {
       "localizations" : {
         "de" : {
@@ -2593,6 +2823,290 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "画像 %lld 個を読めなかったので、フォルダに入れられませんでした。HTML では、書いてあった場所を指したままです。" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bild konnte nicht gelesen und daher nicht im Ordner abgelegt werden. Das HTML verweist weiterhin auf den angegebenen Ort."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bilder konnten nicht gelesen und daher nicht im Ordner abgelegt werden. Das HTML verweist weiterhin auf die angegebenen Orte."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld image couldn’t be read, so it wasn’t placed in the folder. The HTML still points to where it was written."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld images couldn’t be read, so they weren’t placed in the folder. The HTML still points to where they were written."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld image n’a pas pu être lue et n’a donc pas été placée dans le dossier. Le HTML pointe toujours vers l’emplacement indiqué."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld images n’ont pas pu être lues et n’ont donc pas été placées dans le dossier. Le HTML pointe toujours vers les emplacements indiqués."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像 %lld 個を読めなかったので、フォルダに入れられませんでした。HTML では、書いてあった場所を指したままです。"
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "이미지 %lld개를 읽지 못해 폴더에 넣지 못했습니다. HTML에서는 원래 적힌 위치를 그대로 가리킵니다."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 张图像无法读取，因此未放入文件夹。HTML 中仍指向原来写的位置。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 張影像無法讀取，因此未放入檔案夾。HTML 中仍指向原本寫的位置。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "画像:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Images:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Images :"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像:"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图像："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "影像："
+          }
+        }
+      }
+    },
+    "画像を別ファイルで保存" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder als separate Dateien sichern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save images as separate files"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer les images dans des fichiers séparés"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像を別ファイルで保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지를 별도 파일로 저장"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将图像存储为单独的文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將影像儲存為個別檔案"
+          }
+        }
+      }
+    },
+    "画像を別ファイルで保存するために、「%@」への書き込みを許可してください。" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube das Schreiben in „%@“, damit die Bilder als separate Dateien gesichert werden können."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To save images as separate files, allow writing to “%@”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour enregistrer les images dans des fichiers séparés, autorisez l’écriture dans « %@ »."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像を別ファイルで保存するために、「%@」への書き込みを許可してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지를 별도 파일로 저장하려면 ‘%@’에 쓰기를 허용하십시오."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要将图像存储为单独的文件，请允许写入“%@”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要將影像儲存為個別檔案，請允許寫入「%@」。"
+          }
+        }
+      }
+    },
+    "画像を埋め込む" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder einbetten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embed images"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intégrer les images"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像を埋め込む"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지 포함"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "嵌入图像"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "嵌入影像"
           }
         }
       }
