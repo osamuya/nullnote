@@ -1,5 +1,7 @@
 # Markdown記法のサンプル（All Stars）
 
+![test](https://sabanote.com/wp-content/uploads/2026/08/ogp_blog_v1-1-1024x538.png)  
+
 ## h1からh6の見出し
 htmlでいうところのh1からh6の見出しが描けます。`#`をその数だけ記述する様式です。  
 ```
