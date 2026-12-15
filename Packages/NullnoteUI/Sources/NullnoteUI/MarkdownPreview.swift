@@ -350,7 +350,7 @@ enum PreviewSpacing {
         case .paragraph:
             Margin(top: 0.85, bottom: 0.85)         // 11.9pt
 
-        case .codeBlock, .table, .list, .quote, .images, .thematicBreak, .conflict, .mermaid:
+        case .codeBlock, .table, .list, .quote, .images, .thematicBreak, .conflict, .mermaid, .math:
             // 地の色や罫線を持つ塊。本文と同じ間隔だと貼り付いて見える。
             //
             // **差を付けすぎるくらいでちょうどよい。** 行そのものが持つ行間が
@@ -417,6 +417,9 @@ private struct PreviewBlockView: View {
 
         case .mermaid(let code):
             MermaidBlockView(code: code, theme: theme)
+
+        case .math(let tex, _):
+            MathBlockView(tex: tex, theme: theme, textColor: textColor)
 
         case .table(let table):
             PreviewTableView(table: table, theme: theme)
@@ -568,7 +571,7 @@ private struct PreviewListView: View {
 ///
 /// 以前は SwiftUI の `Text` で描いていて、選んだ範囲を取り出せず、編集画面との色の行き来も
 /// 段落をまたぐ選択も効かなかった（#020）。色分けは属性で渡し、テキストビューに落とすときに色にする。
-private struct PreviewCodeBlockView: View {
+struct PreviewCodeBlockView: View {
 
     let code: String
     let language: String?

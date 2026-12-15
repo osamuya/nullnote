@@ -42,7 +42,7 @@ enum PDFExportAction {
             }
         )
         do {
-            try await PDFExporter.write(html: result.html, to: destination)
+            try await PDFExporter.write(html: result.html, headings: result.headings, to: destination)
         } catch {
             NSAlert(error: error).runModal()
             return
@@ -58,6 +58,9 @@ enum PDFExportAction {
         }
         if result.failedDiagrams > 0 {
             lines.append(String(localized: "図 \(result.failedDiagrams) 個を絵にできませんでした。PDF には mermaid のコードのまま入っています。"))
+        }
+        if result.failedMath > 0 {
+            lines.append(String(localized: "数式 \(result.failedMath) 個を描けませんでした。PDF には書いたとおりの文字で入っています。"))
         }
         guard !lines.isEmpty else { return }
         let alert = NSAlert()

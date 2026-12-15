@@ -22,6 +22,10 @@ struct HTMLRenderer {
     var imageSource: (String) -> String = { $0 }
     /// mermaid の図の中身から、図として置く HTML を返す。描けなかったら `nil`（コードのまま出す）。
     var diagram: (String) -> String? = { _ in nil }
+    /// 数式から、絵として置く HTML を返す。描けなかったら `nil`（コードのまま出す。#031）。
+    var math: (String) -> String? = { _ in nil }
+    /// 1行で `$$ … $$` と書いた行（1 始まり）と、その数式（`MathSource`）。
+    var singleLineMath: [Int: String] = [:]
 
     func render(_ document: Document) -> String {
         var html = ""
@@ -41,6 +45,10 @@ struct HTMLRenderer {
     private func block(_ markup: Markup) -> String {
         switch markup {
         case let paragraph as Paragraph:
+            if let range = paragraph.range, range.lowerBound.line == range.upperBound.line,
+               let figure = mathFigure(onLineOf: Array(paragraph.children)) {
+                return figure
+            }
             return self.paragraph(Array(paragraph.children))
 
         case let heading as Heading:
@@ -110,7 +118,13 @@ struct HTMLRenderer {
                 lines[lines.count - 1].append(child)
             }
         }
-        return lines.filter { !$0.isEmpty }.map(self.paragraph).joined()
+        return lines.filter { !$0.isEmpty }.map { mathFigure(onLineOf: $0) ?? self.paragraph($0) }.joined()
+    }
+
+    /// 1行ぶんのノードが `$$ … $$` の行なら、数式の絵。
+    private func mathFigure(onLineOf nodes: [Markup]) -> String? {
+        guard let line = nodes.first?.range?.lowerBound.line, let tex = singleLineMath[line] else { return nil }
+        return math(tex) ?? "<pre><code class=\"language-math\">\(Self.escaped(tex))</code></pre>\n"
     }
 
     private func codeBlock(_ code: CodeBlock) -> String {
@@ -119,6 +133,10 @@ struct HTMLRenderer {
             .map(String.init)
         let text = code.code.hasSuffix("\n") ? String(code.code.dropLast()) : code.code
         if language?.lowercased() == "mermaid", let figure = diagram(text) {
+            return figure
+        }
+        if MathSource.isMath(language: language),
+           let figure = math(text.trimmingCharacters(in: .whitespacesAndNewlines)) {
             return figure
         }
         let className = language.map { " class=\"language-\(Self.attribute($0))\"" } ?? ""
@@ -424,6 +442,8 @@ enum HTMLExportPage {
         img.thumbnail { width: 120px; height: 120px; object-fit: cover; }
         figure.diagram { margin: 0 0 1em; }
         figure.diagram img { display: block; max-width: 100%; height: auto; }
+        figure.math { margin: 0 0 1em; text-align: center; }
+        figure.math img { max-width: 100%; height: auto; vertical-align: middle; }
         \(printStyle)
         """
     }
@@ -454,6 +474,12 @@ enum HTMLExportPage {
         """
 
     /// 図を置く。`src` は埋めた絵（`data:`）か、横のフォルダのファイル。
+    /// 数式の絵。幅は数式の素の大きさ（em）で決める。本文の文字の大きさに合う。
+    static func math(src: String, tex: String, width: Double) -> String {
+        let em = String(format: "%.3f", width)
+        return "<figure class=\"math\"><img src=\"\(HTMLRenderer.attribute(src))\" alt=\"\(HTMLRenderer.attribute(tex))\" style=\"width: \(em)em\"></figure>\n"
+    }
+
     static func diagram(src: String, alt: String) -> String {
         "<figure class=\"diagram\"><img src=\"\(HTMLRenderer.attribute(src))\" alt=\"\(HTMLRenderer.attribute(alt))\"></figure>\n"
     }

@@ -210,6 +210,12 @@ public struct MarkdownTokenizer: Sendable {
             return .fencedCode(marker: fence.marker, length: fence.length)
         }
 
+        // 数式の囲み（`$$` だけの行）。中はコードと同じく、書いたとおりの文字（#031）。
+        if let marker = BlockScanner.openingMathFence(text, body) {
+            tokens.append(MarkdownToken(kind: .marker(.codeFence), range: marker))
+            return .fencedCode(marker: .dollar, length: 2)
+        }
+
         // 水平線。リストマーカーより先に判定する（`- - -` は水平線）。
         if let breakRange = BlockScanner.thematicBreak(text, body) {
             tokens.append(MarkdownToken(kind: .marker(.thematicBreak), range: breakRange))

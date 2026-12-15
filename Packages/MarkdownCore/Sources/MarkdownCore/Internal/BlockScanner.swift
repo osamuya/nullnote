@@ -95,7 +95,8 @@ enum BlockScanner {
     /// 開始フェンス ``` ``` ``` / `~~~` を検出する。
     static func openingFence(_ text: String, _ range: Range<String.Index>) -> Fence? {
         guard range.lowerBound < range.upperBound,
-              let marker = MarkdownBlockState.FenceMarker(rawValue: text[range.lowerBound])
+              let marker = MarkdownBlockState.FenceMarker(rawValue: text[range.lowerBound]),
+              marker != .dollar
         else { return nil }
 
         var end = range.lowerBound
@@ -114,6 +115,16 @@ enum BlockScanner {
             markerRange: range.lowerBound..<end,
             infoRange: info
         )
+    }
+
+    /// 数式の囲みの開き（`$$` だけの行。#031）。印の範囲を返す。
+    ///
+    /// 1行で `$$ x^2 $$` と書いたものは囲みではない（段落のまま）。
+    static func openingMathFence(_ text: String, _ range: Range<String.Index>) -> Range<String.Index>? {
+        guard text[range].hasPrefix("$$") else { return nil }
+        let end = text.index(range.lowerBound, offsetBy: 2)
+        guard text[end..<range.upperBound].allSatisfy(\.isWhitespace) else { return nil }
+        return range.lowerBound..<end
     }
 
     /// 閉じフェンスを検出する。同じ記号が `minimumLength` 個以上並び、他に文字が無いこと。

@@ -35,6 +35,8 @@ let package = Package(
                 // `.process` にすると HTML と JS が束の直下に散らばり、
                 // `host.html` から `mermaid.min.js` を相対で読めなくなる。
                 .copy("Mermaid"),
+                // 数式を描く器と MathJax（#031）。同じ理由で folder ごと入れる。
+                .copy("Math"),
             ]
         ),
         .testTarget(name: "NullnoteUITests", dependencies: ["NullnoteUI"]),

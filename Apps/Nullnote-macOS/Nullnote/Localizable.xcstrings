@@ -2367,6 +2367,206 @@
         }
       }
     },
+    "数式 %lld 個を描けませんでした。HTML には書いたとおりの文字で入っています。" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Formel konnte nicht dargestellt werden. Sie steht im HTML so, wie sie geschrieben wurde."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Formeln konnten nicht dargestellt werden. Sie stehen im HTML so, wie sie geschrieben wurden."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld formula couldn’t be rendered. It’s included in the HTML as written."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld formulas couldn’t be rendered. They’re included in the HTML as written."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld formule n’a pas pu être affichée. Elle figure dans le HTML telle qu’elle a été écrite."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld formules n’ont pas pu être affichées. Elles figurent dans le HTML telles qu’elles ont été écrites."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数式 %lld 個を描けませんでした。HTML には書いたとおりの文字で入っています。"
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "수식 %lld개를 표시하지 못했습니다. HTML에는 작성한 그대로의 문자로 들어 있습니다."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 个公式未能绘制。HTML 中保留为原始文字。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 個公式未能繪製。HTML 中保留為原始文字。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "数式 %lld 個を描けませんでした。PDF には書いたとおりの文字で入っています。" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Formel konnte nicht dargestellt werden. Sie steht im PDF so, wie sie geschrieben wurde."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Formeln konnten nicht dargestellt werden. Sie stehen im PDF so, wie sie geschrieben wurden."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld formula couldn’t be rendered. It’s included in the PDF as written."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld formulas couldn’t be rendered. They’re included in the PDF as written."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld formule n’a pas pu être affichée. Elle figure dans le PDF telle qu’elle a été écrite."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld formules n’ont pas pu être affichées. Elles figurent dans le PDF telles qu’elles ont été écrites."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数式 %lld 個を描けませんでした。PDF には書いたとおりの文字で入っています。"
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "수식 %lld개를 표시하지 못했습니다. PDF에는 작성한 그대로의 문자로 들어 있습니다."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 个公式未能绘制。PDF 中保留为原始文字。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 個公式未能繪製。PDF 中保留為原始文字。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "文字を大きく" : {
       "localizations" : {
         "de" : {

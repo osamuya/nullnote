@@ -10,6 +10,9 @@ public enum MarkdownBlockState: Hashable, Sendable {
     public enum FenceMarker: Character, Hashable, Sendable {
         case backtick = "`"
         case tilde = "~"
+        /// 数式の `$$`（#031）。**`$$` だけの行で開き、`$$` だけの行で閉じる。**
+        /// コードの囲みとは開き方が違うので、`BlockScanner.openingFence` では拾わない。
+        case dollar = "$"
     }
 
     /// 直前が空行、または文書の先頭。

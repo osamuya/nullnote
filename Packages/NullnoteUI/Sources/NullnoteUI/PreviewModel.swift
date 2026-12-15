@@ -34,6 +34,11 @@ struct PreviewBlock: Identifiable {
         /// 自前で解釈すると「Nullnote が描けるもの」と「mermaid が描けるもの」が
         /// 永久にずれ続け、そのずれを説明し続けることになる（D-65）。
         case mermaid(code: String)
+        /// 数式（`$$ … $$` と ```` ```math ````。#031）。`tex` は書いたとおりの文字。
+        ///
+        /// `located` は本文の位置を載せた文字。プレビューで範囲を選んでコピーするとき、
+        /// 数式が範囲に入っているかを見るのに使う。
+        case math(tex: String, located: AttributedString)
         case table(PreviewTable)
         /// 絵として置く画像。段落に文字が混ざっていたら、文字はその前後の別の段落になる（D-76）。
         ///
@@ -117,7 +122,7 @@ extension Array where Element == PreviewBlock {
     var containsDiagram: Bool {
         contains { block in
             switch block.content {
-            case .mermaid: true
+            case .mermaid, .math: true
             case .quote(let blocks): blocks.containsDiagram
             case .list(let list): list.items.contains { $0.blocks.containsDiagram }
             case .conflict(let conflict):
@@ -187,6 +192,8 @@ struct PreviewBuilder {
     /// 本文。プレビューの文字が本文のどこから来たかを確かめるのに使う（#M0045）。
     private let source: NSString
     private let positions: SourcePositionConverter
+    /// 1行で `$$ … $$` と書いた行（元の本文の行、1 始まり）と、その数式。
+    private var singleLineMath: [Int: String] = [:]
 
     private init(theme: MarkdownTheme, newlineStyle: NewlineStyle, source: String) {
         self.theme = theme
@@ -200,8 +207,11 @@ struct PreviewBuilder {
         theme: MarkdownTheme,
         newlineStyle: NewlineStyle = .markdown
     ) -> [PreviewBlock] {
+        // 位置は元の本文で測る。読ませるのは `$$` を囲みに書き換えたもの（行の数は同じ）。
         var builder = PreviewBuilder(theme: theme, newlineStyle: newlineStyle, source: source)
-        return builder.blocks(splittingConflictsIn: source)
+        let prepared = MathSource.prepare(source)
+        builder.singleLineMath = prepared.singleLine
+        return builder.blocks(splittingConflictsIn: prepared.source)
     }
 
     /// 合流の印で切り分けてから組む。
@@ -254,6 +264,7 @@ struct PreviewBuilder {
         let splitsLines = newlineStyle == .paragraph && markup is Document
         return markup.children.flatMap { child -> [PreviewBlock] in
             if let paragraph = child as? Paragraph {
+                if let math = singleLineMath(paragraph) { return [math] }
                 return splitsLines
                     ? blocks(splittingLinesOf: paragraph)
                     : blocks(splittingImagesOf: Array(paragraph.children))
@@ -284,7 +295,28 @@ struct PreviewBuilder {
         guard lines.count > 1, !Self.isImagesOnly(whole) else {
             return blocks(splittingImagesOf: whole)
         }
-        return lines.flatMap { blocks(splittingImagesOf: $0) }
+        return lines.flatMap { nodes -> [PreviewBlock] in
+            // 行ごとに分けるので、1行の `$$ … $$` はその行だけで数式になる。
+            if let math = singleLineMath(nodes) { return [math] }
+            return blocks(splittingImagesOf: nodes)
+        }
+    }
+
+    /// 1行で `$$ … $$` と書いた段落なら、数式のブロックにする。
+    private mutating func singleLineMath(_ paragraph: Paragraph) -> PreviewBlock? {
+        guard let range = paragraph.range, range.lowerBound.line == range.upperBound.line else { return nil }
+        return singleLineMath(Array(paragraph.children))
+    }
+
+    /// 1行ぶんのノードが `$$ … $$` の行なら、数式のブロックにする。
+    private mutating func singleLineMath(_ nodes: [Markup]) -> PreviewBlock? {
+        guard let first = nodes.first?.range,
+              let tex = singleLineMath[first.lowerBound.line + lineOffset]
+        else { return nil }
+        let line = first.lowerBound.line + lineOffset
+        lastKnownLine = line
+        counter += 1
+        return PreviewBlock(id: counter, sourceLine: line, content: .math(tex: tex, located: inlineText(nodes)))
     }
 
     /// 段落の中身を、書かれた順に文字のかたまりと絵のかたまりに分けて組む（#019・D-76）。
@@ -466,6 +498,11 @@ struct PreviewBuilder {
         case let code as CodeBlock:
             // 末尾の改行は表示上ノイズになるので落とす。
             let body = code.code.hasSuffix("\n") ? String(code.code.dropLast()) : code.code
+            if MathSource.isMath(language: code.language) {
+                // 空のときは数式にしない（書きかけの囲み。mermaid と同じ）。
+                let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { return .math(tex: trimmed, located: located(body, in: code)) }
+            }
             if isMermaid(code.language) {
                 // **空のときは図にしない。** 書きかけの ```mermaid を開いている最中に、
                 // 空の枠が出たり消えたりする。中身が入るまではコードのまま置く。

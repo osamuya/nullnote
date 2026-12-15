@@ -126,9 +126,12 @@ enum HTMLExportAction {
         if result.failedDiagrams > 0 {
             lines.append(String(localized: "図 \(result.failedDiagrams) 個を絵にできませんでした。HTML には mermaid のコードのまま入っています。"))
         }
+        if result.failedMath > 0 {
+            lines.append(String(localized: "数式 \(result.failedMath) 個を描けませんでした。HTML には書いたとおりの文字で入っています。"))
+        }
         guard !lines.isEmpty else { return }
         let alert = NSAlert()
-        alert.messageText = result.missingImages > 0 || result.failedDiagrams > 0
+        alert.messageText = result.missingImages > 0 || result.failedDiagrams > 0 || result.failedMath > 0
             ? String(localized: "HTML を書き出しました（一部はそのまま）")
             : String(localized: "HTML を書き出しました")
         alert.informativeText = lines.joined(separator: "\n")

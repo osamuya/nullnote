@@ -20,6 +20,8 @@ public enum HTMLExporter {
         public let missingImages: Int
         /// 絵にできなかった図の数。コードのまま残っている。
         public let failedDiagrams: Int
+        /// 描けなかった数式の数。コードのまま残っている（#031）。
+        public let failedMath: Int
         /// 頁の横のフォルダに置くファイル（画像と図）。埋め込むときは空。
         public let files: [File]
         /// 見出しの名前（id）と題。文書の順。
@@ -52,7 +54,9 @@ public enum HTMLExporter {
         requestAccess: ImageAccessRequester? = nil,
         assetFolder: String? = nil
     ) async -> Result {
-        let document = Document(parsing: source)
+        // `$$` の囲みを数式の囲みに書き換えてから読む（行の数は変わらない。#031）。
+        let prepared = MathSource.prepare(source)
+        let document = Document(parsing: prepared.source)
         let theme = MarkdownTheme.standard()
         // **いつもライトで、地は白。** 開いた人の外観に合わせると、夕方に開いたら
         // ダークになる。人に渡す資料は、相手の設定で見た目が変わらないほうがよい。
@@ -87,6 +91,25 @@ public enum HTMLExporter {
                     diagrams[code] = ""
                 }
             }
+        }
+
+        // 数式を描いておく。色は本文の色に決めてから置く（絵の中では色を継げないため）。
+        var formulas: [String: String] = [:]
+        var failedMath = 0
+        let texts = mathTexts(in: document, singleLine: prepared.singleLine, newlineStyle: newlineStyle)
+        for tex in texts where formulas[tex] == nil {
+            guard case .drawn(let math) = await MathRenderer.shared.render(tex) else {
+                failedMath += texts.filter { $0 == tex }.count
+                formulas[tex] = ""
+                continue
+            }
+            let svg = math.colored(colors.text)
+            let src = if let assetFolder {
+                place(Data(svg.utf8), named: "math\(formulas.count + 1).svg", in: assetFolder)
+            } else {
+                HTMLExportPage.dataURL(svg: svg)
+            }
+            formulas[tex] = HTMLExportPage.math(src: src, tex: tex, width: math.width)
         }
 
         // 手元の画像を読む。読めなければ一度だけフォルダの閲覧を頼み、もう一度読む。
@@ -124,7 +147,9 @@ public enum HTMLExporter {
             newlineStyle: newlineStyle,
             headingIDs: HTMLExportPage.headingIDs(in: source),
             imageSource: { images[$0] ?? $0 },
-            diagram: { code in diagrams[code].flatMap { $0.isEmpty ? nil : $0 } }
+            diagram: { code in diagrams[code].flatMap { $0.isEmpty ? nil : $0 } },
+            math: { tex in formulas[tex].flatMap { $0.isEmpty ? nil : $0 } },
+            singleLineMath: prepared.singleLine
         )
         let fallbackTitle = documentURL?.deletingPathExtension().lastPathComponent
             ?? String(localized: "名称未設定", bundle: .module)
@@ -133,9 +158,10 @@ public enum HTMLExporter {
             body: renderer.render(document),
             palette: colors
         )
-        Trace.log("HTML 書き出し: \(html.utf8.count) バイト、図 \(diagrams.count) 個（失敗 \(failedDiagrams)）、画像を読めない \(missingImages) 個、横に置く \(files.count) 個")
+        Trace.log("HTML 書き出し: \(html.utf8.count) バイト、図 \(diagrams.count) 個（失敗 \(failedDiagrams)）、数式 \(formulas.count) 個（失敗 \(failedMath)）、画像を読めない \(missingImages) 個、横に置く \(files.count) 個")
         return Result(
-            html: html, missingImages: missingImages, failedDiagrams: failedDiagrams, files: files,
+            html: html, missingImages: missingImages, failedDiagrams: failedDiagrams, failedMath: failedMath,
+            files: files,
             headings: HTMLExportPage.headings(in: source).map(\.target)
         )
     }
@@ -152,8 +178,12 @@ public enum HTMLExporter {
     ///
     /// 無ければフォルダを作らないので、書き込みの許可も頼まずに済む。
     public static func hasAssets(in source: String, documentURL: URL?) -> Bool {
-        let document = Document(parsing: source)
+        let prepared = MathSource.prepare(source)
+        let document = Document(parsing: prepared.source)
         if !mermaidCodes(in: document).isEmpty { return true }
+        if !prepared.singleLine.isEmpty || !mathTexts(in: document, singleLine: [:], newlineStyle: .markdown).isEmpty {
+            return true
+        }
         return imageSources(in: document).contains { written in
             if case .local? = ImageSourceResolver.resolve(written, relativeTo: documentURL) { return true }
             return false
@@ -178,6 +208,28 @@ public enum HTMLExporter {
         }
         for child in markup.children { codes += mermaidCodes(in: child) }
         return codes
+    }
+
+    /// 文書の中の数式。```` ```math ```` の囲みと、1行で `$$ … $$` と書いた段落。
+    ///
+    /// 1行の数式は、その行だけで段落になっているときに数える（変換の側と同じ決まり）。
+    static func mathTexts(in markup: Markup, singleLine: [Int: String], newlineStyle: NewlineStyle) -> [String] {
+        var texts: [String] = []
+        if let code = markup as? CodeBlock, MathSource.isMath(language: code.language) {
+            let tex = code.code.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !tex.isEmpty { texts.append(tex) }
+        }
+        if let paragraph = markup as? Paragraph, let range = paragraph.range {
+            let lines = range.lowerBound.line...range.upperBound.line
+            // 「改行で段落を分ける」ときは、文書の一番外の段落を行ごとに見る（D-74）。
+            let splits = newlineStyle == .paragraph && paragraph.parent is Document
+            if lines.count == 1 || splits {
+                texts += lines.compactMap { singleLine[$0] }
+            }
+            return texts
+        }
+        for child in markup.children { texts += mathTexts(in: child, singleLine: singleLine, newlineStyle: newlineStyle) }
+        return texts
     }
 
     /// 文書の中の画像に書かれた場所。

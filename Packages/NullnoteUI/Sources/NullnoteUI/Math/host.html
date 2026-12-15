@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!--
+  数式を SVG にするための器（#031）。見えない WebView に1枚だけ読ませ、
+  数式を1つずつ渡して描かせる。描いた SVG はアプリの側で絵にする。
+
+  MathJax は 3.2.2 の全部入り（tex-svg-full.js）。字体も拡張もすべて中に持っているので、
+  外から何も読まずに描ける。4 は字体を CDN から読む作りで、外への接続を塞ぐと止まる。
+  ライセンスは同じフォルダの LICENSE.txt（Apache-2.0）。
+
+  **外へは出ない。** ネットワークを見にいく記述をここに足さないこと。
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<!--
+  外部への接続を頁の側でも塞ぐ。本文は他所からもらった文書のことがある。
+  `script-src` の 'unsafe-inline' は、下の設定と関数を頁に直接書いているため。
+-->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline';">
+<script>
+  window.MathJax = {
+    // 頁の中を探して描くことはしない。渡されたものだけを描く。
+    startup: { typeset: false },
+    loader: { load: [] },
+    tex: {
+      // 外から読む拡張（\require・自動読み込み）を使わない。
+      // 知らない命令は赤い文字で描かずに、書き間違いとして返す。
+      packages: { '[-]': ['require', 'autoload', 'noundefined'] },
+      // 書き間違いは絵にせず、理由をそのまま投げる。
+      formatError: function (jax, error) { throw error; }
+    },
+    // 字形を SVG ごとに持たせる。1つの SVG だけで描けるようにするため。
+    svg: { fontCache: 'none' },
+    options: { enableMenu: false }
+  };
+</script>
+<script src="tex-svg-full.js"></script>
+<script>
+  // 前の数式を描き終えてから、次を描く。
+  let queue = Promise.resolve();
+
+  /// 数式を1つ描く。`{ok, svg}` か `{ok: false, error}` を返す。
+  function renderMath(tex) {
+    const job = queue.then(async function () {
+      try {
+        await MathJax.startup.promise;
+        const timeout = new Promise(function (_, reject) {
+          setTimeout(function () { reject(new Error('timeout')); }, 10000);
+        });
+        const node = await Promise.race([MathJax.tex2svgPromise(tex, { display: true }), timeout]);
+        const svg = node.querySelector('svg');
+        if (!svg) { return { ok: false, error: 'no svg' }; }
+        svg.removeAttribute('style');
+        svg.removeAttribute('focusable');
+        return { ok: true, svg: svg.outerHTML };
+      } catch (error) {
+        return { ok: false, error: String(error && error.message ? error.message : error) };
+      }
+    });
+    queue = job.catch(function () {});
+    return job;
+  }
+</script>
+</head>
+<body></body>
+</html>

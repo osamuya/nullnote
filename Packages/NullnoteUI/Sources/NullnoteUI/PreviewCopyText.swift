@@ -94,6 +94,12 @@ enum PreviewCopyText {
                 collect(conflict.ours, context: context, depth: depth, joiner: joiner, into: &chunks)
                 collect(conflict.theirs, context: context, depth: depth, joiner: joiner, into: &chunks)
 
+            case .math(let tex, let located):
+                // 数式は絵なので、範囲にかかっていれば書いたとおりの数式を丸ごと入れる。
+                if slice(located, context.range) != nil {
+                    chunks.append(Chunk(text: "$$\n\(tex)\n$$", joiner: joiner))
+                }
+
             case .mermaid, .images, .thematicBreak:
                 continue
             }

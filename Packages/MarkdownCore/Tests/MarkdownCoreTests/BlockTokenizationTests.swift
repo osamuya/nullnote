@@ -163,6 +163,23 @@ struct BlockTokenizationTests {
         ])
     }
 
+    @Test("数式の `$$` の囲みは、コードと同じく中の記法を読まない（#031）")
+    func mathFence() {
+        let source = """
+        $$
+        a_1 * b_2
+        $$
+        """
+        #expect(MarkdownTokenizer.snapshot(source) == [
+            TokenSnapshot(.marker(.codeFence), "$$"),
+            TokenSnapshot(.codeBlock, "a_1 * b_2"),
+            TokenSnapshot(.marker(.codeFence), "$$"),
+        ])
+        // 1行で書いたものと、`$$$` は囲みではない。
+        #expect(!MarkdownTokenizer.snapshot("$$ x $$").contains(TokenSnapshot(.marker(.codeFence), "$$")))
+        #expect(!MarkdownTokenizer.snapshot("$$$").contains(TokenSnapshot(.marker(.codeFence), "$$$")))
+    }
+
     @Test("閉じフェンスは開始と同じ記号で、同じ長さ以上でなければならない")
     func fenceRequiresMatchingMarker() {
         let source = """
