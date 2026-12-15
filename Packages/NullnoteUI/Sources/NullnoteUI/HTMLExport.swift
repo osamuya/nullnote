@@ -268,6 +268,14 @@ struct HTMLRenderer {
 
 // MARK: - 頁
 
+/// 文書内リンクの行き先になる見出し（`HTMLExporter.HeadingTarget`）。
+public struct HTMLHeadingTarget: Sendable, Equatable {
+    /// 見出しに付けた名前。`[…](#名前)` で指す。
+    public let id: String
+    /// 見出しの文字。
+    public let title: String
+}
+
 /// 書き出す頁の配色。どれも `#rrggbb`。
 struct HTMLExportPalette: Equatable, Sendable {
     var background: String
@@ -292,12 +300,17 @@ enum HTMLExportPage {
 
     /// 見出しの行と名前。**目次と同じ拾い方・リンクと同じ名前**にする（`HeadingAnchor` と揃える）。
     static func headingIDs(in source: String) -> [Int: String] {
+        Dictionary(uniqueKeysWithValues: headings(in: source).map { ($0.line, $0.target.id) })
+    }
+
+    /// 見出しを文書の順に、行・名前・題で。PDF で文書内リンクの行き先を探すのにも使う（D-86）。
+    static func headings(in source: String) -> [(line: Int, target: HTMLHeadingTarget)] {
         var slugger = HeadingSlug.Slugger()
-        var ids: [Int: String] = [:]
-        for item in DocumentOutline.build(from: source).flattened.sorted(by: { $0.line < $1.line }) {
-            ids[item.line] = slugger.slug(item.title)
-        }
-        return ids
+        return DocumentOutline.build(from: source).flattened
+            .sorted { $0.line < $1.line }
+            .map { item in
+                (item.line, HTMLHeadingTarget(id: slugger.slug(item.title), title: item.title))
+            }
     }
 
     /// 頁の題。最初の大見出し（`#`）。無ければ `fallback`（ファイル名など）。
@@ -411,8 +424,34 @@ enum HTMLExportPage {
         img.thumbnail { width: 120px; height: 120px; object-fit: cover; }
         figure.diagram { margin: 0 0 1em; }
         figure.diagram img { display: block; max-width: 100%; height: auto; }
+        \(printStyle)
         """
     }
+
+    /// 印刷のときだけ効く指定。PDF の書き出し（D-86）と、HTML をブラウザーで印刷したときに効く。
+    ///
+    /// - 用紙の余白は印刷の側で取る。画面用の余白を足すと、1頁目の上が空きすぎ、
+    ///   下の余白だけで白紙の頁が1枚できる
+    /// - 地の色（コードと表の見出し）を落とさない
+    /// - 見出しだけが頁の終わりに残らないようにする。WebKit の印刷は `break-after: avoid` を
+    ///   見ないので（実測）、見出しの下に見えない高さ（3em）を付けて、それごと切らせない。
+    ///   下に本文の数行分の空きが無ければ、見出しは次の頁へ送られる
+    /// - 画像・図・表の行・チェックリストの項目は、頁の途中で切らない
+    /// - 紙では横に送れないので、コードは折り返し、表は横に送る形をやめる
+    static let printStyle = """
+        @media print {
+          main { max-width: none; padding: 0; }
+          main > :last-child { margin-bottom: 0; }
+          * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          h1, h2, h3, h4, h5, h6 { break-inside: avoid; page-break-inside: avoid; }
+          h1::after, h2::after, h3::after, h4::after, h5::after, h6::after {
+            content: ""; display: block; height: 3em; margin-bottom: -3em;
+          }
+          img, figure, tr, li.task { break-inside: avoid; page-break-inside: avoid; }
+          pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+          table { display: table; overflow: visible; }
+        }
+        """
 
     /// 図を置く。`src` は埋めた絵（`data:`）か、横のフォルダのファイル。
     static func diagram(src: String, alt: String) -> String {

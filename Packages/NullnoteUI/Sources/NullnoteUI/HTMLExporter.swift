@@ -22,7 +22,12 @@ public enum HTMLExporter {
         public let failedDiagrams: Int
         /// 頁の横のフォルダに置くファイル（画像と図）。埋め込むときは空。
         public let files: [File]
+        /// 見出しの名前（id）と題。文書の順。
+        public let headings: [HeadingTarget]
     }
+
+    /// 文書内リンクの行き先になる見出し。
+    public typealias HeadingTarget = HTMLHeadingTarget
 
     /// 頁の横のフォルダに置く1つのファイル。
     public struct File: Sendable, Equatable {
@@ -129,7 +134,10 @@ public enum HTMLExporter {
             palette: colors
         )
         Trace.log("HTML 書き出し: \(html.utf8.count) バイト、図 \(diagrams.count) 個（失敗 \(failedDiagrams)）、画像を読めない \(missingImages) 個、横に置く \(files.count) 個")
-        return Result(html: html, missingImages: missingImages, failedDiagrams: failedDiagrams, files: files)
+        return Result(
+            html: html, missingImages: missingImages, failedDiagrams: failedDiagrams, files: files,
+            headings: HTMLExportPage.headings(in: source).map(\.target)
+        )
     }
 
     /// 画像と図を置くフォルダの名前。書き出すファイルの名前から拡張子を除いたもの。

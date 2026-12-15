@@ -180,7 +180,7 @@ private struct FindButtons: View {
 ///
 /// タイトルの右クリック（プロキシアイコン）でも同じことができるが、
 /// **知らないと気づけない**ので、メニューにも出す。
-/// ファイル ▸ 書き出す（#027）。#028 の PDF もここに足す。
+/// ファイル ▸ 書き出す（HTML は #027、PDF は #028）。
 private struct ExportMenu: View {
 
     @FocusedValue(\.fileCommands) private var commands
@@ -188,6 +188,7 @@ private struct ExportMenu: View {
     var body: some View {
         Menu("書き出す") {
             Button("HTML…") { commands?.exportHTML() }
+            Button("PDF…") { commands?.exportPDF() }
         }
         .disabled(commands == nil)
     }

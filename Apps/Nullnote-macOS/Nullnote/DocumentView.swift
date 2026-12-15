@@ -196,6 +196,14 @@ struct DocumentView: View {
                     )
                 }
             },
+            exportPDF: { [source = document.text, fileURL, newlineStyle, mermaidThemes] in
+                Task {
+                    await PDFExportAction.run(
+                        source: source, fileURL: fileURL,
+                        newlineStyle: newlineStyle, mermaidThemes: mermaidThemes
+                    )
+                }
+            },
             hasFile: fileURL != nil
         ))
         .focusedSceneValue(\.selectionCommands, SelectionCommands(
@@ -674,6 +682,8 @@ struct FileCommands {
     let copyFileName: () -> Void
     /// 1つの HTML ファイルに書き出す（#027）。未保存の文書でも書き出せる。
     let exportHTML: () -> Void
+    /// 用紙ごとに分けた PDF に書き出す（#028）。未保存の文書でも書き出せる。
+    let exportPDF: () -> Void
     /// 新規書類など、まだファイルが無ければ `false`。
     let hasFile: Bool
 }

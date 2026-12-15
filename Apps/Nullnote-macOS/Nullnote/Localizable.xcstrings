@@ -369,6 +369,98 @@
         }
       }
     },
+    "PDF を書き出しました（一部は入っていません）" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF exportiert, aber einige Elemente fehlen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF exported, but some items are missing"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF exporté, mais certains éléments sont absents"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF を書き出しました（一部は入っていません）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF를 내보냈지만 일부 항목이 빠져 있습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导出 PDF，但缺少部分内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已輸出 PDF，但缺少部分內容"
+          }
+        }
+      }
+    },
+    "PDF…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF…"
+          }
+        }
+      }
+    },
     "Return で改行したときに、行末へ半角スペース2つを入れます。Markdown ではこれが改行の印なので、コピーしてほかのエディタに貼っても、書いたとおりの位置で改行されます。リストの行・見出し・表・コードの中には入れません。すでに書かれている本文は書き換えません。" : {
       "localizations" : {
         "de" : {
@@ -1898,6 +1990,106 @@
         }
       }
     },
+    "図 %lld 個を絵にできませんでした。PDF には mermaid のコードのまま入っています。" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Diagramm konnte nicht gezeichnet werden. Es steht als Mermaid-Code im PDF."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Diagramme konnten nicht gezeichnet werden. Sie stehen als Mermaid-Code im PDF."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagram couldn’t be drawn. It’s included in the PDF as Mermaid code."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagrams couldn’t be drawn. They’re included in the PDF as Mermaid code."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagramme n’a pas pu être dessiné. Il figure dans le PDF sous forme de code Mermaid."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagrammes n’ont pas pu être dessinés. Ils figurent dans le PDF sous forme de code Mermaid."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "図 %lld 個を絵にできませんでした。PDF には mermaid のコードのまま入っています。"
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "다이어그램 %lld개를 그리지 못했습니다. PDF에는 Mermaid 코드 그대로 들어 있습니다."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 个图表未能绘制。PDF 中保留为 Mermaid 代码。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 個圖表未能繪製。PDF 中保留為 Mermaid 程式碼。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "図（mermaid）" : {
       "comment" : "設定画面。mermaid の図の配色を選ぶ欄の見出し",
       "localizations" : {
@@ -2820,6 +3012,106 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "有 %lld 張影像未能嵌入。HTML 中仍指向原本寫的位置。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "画像 %lld 個を読めなかったので、PDF には入っていません。" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bild konnte nicht gelesen werden und fehlt daher im PDF."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bilder konnten nicht gelesen werden und fehlen daher im PDF."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld image couldn’t be read, so it isn’t in the PDF."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld images couldn’t be read, so they aren’t in the PDF."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld image n’a pas pu être lue et ne figure donc pas dans le PDF."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld images n’ont pas pu être lues et ne figurent donc pas dans le PDF."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像 %lld 個を読めなかったので、PDF には入っていません。"
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "이미지 %lld개를 읽지 못해 PDF에 들어 있지 않습니다."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 张图像无法读取，因此未包含在 PDF 中。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "有 %lld 張影像無法讀取，因此未包含在 PDF 中。"
                 }
               }
             }
